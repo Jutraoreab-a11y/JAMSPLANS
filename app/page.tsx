@@ -31,7 +31,14 @@ export default function Home() {
     // Les liens de Supabase (mot de passe oublié, confirmation d'email) renvoient
     // à la racine du site : on les transmet à JamsPlans, qui sait les traiter.
     const { hash, search } = window.location;
-    if (/access_token|type=recovery|error_description|error_code/.test(hash) || /[?&]code=/.test(search)) {
+    // Retour de Google : la session arrive dans l'adresse, on l'enregistre puis on nettoie l'adresse.
+    const google = new URLSearchParams(search).has("google");
+    const retour = new URLSearchParams(hash.slice(1));
+    if (google) window.history.replaceState(null, "", window.location.pathname);
+    const access_token = google ? retour.get("access_token") : null;
+    const refresh_token = google ? retour.get("refresh_token") : null;
+    if (google && !(access_token && refresh_token)) setError(retour.get("error_description") || "La connexion Google n'a pas abouti. Réessaie.");
+    if (!google && (/access_token|type=recovery|error_description|error_code/.test(hash) || /[?&]code=/.test(search))) {
       window.location.replace((/type=recovery|error_code|error_description/.test(hash) ? "/nouveau-mot-de-passe" : "/jamsplans") + search + hash);
       return;
     }
@@ -45,8 +52,11 @@ export default function Home() {
 
     if (!supabase) { setUser(null); return; } // Supabase non configuré : pas de compte possible
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) setUser(data.session?.user ?? null);
+    const session = access_token && refresh_token ? supabase.auth.setSession({ access_token, refresh_token }) : supabase.auth.getSession();
+    session.then(({ data, error: err }) => {
+      if (!alive) return;
+      setUser(data.session?.user ?? null);
+      if (google && err) setError("La connexion Google n'a pas abouti. Réessaie.");
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (alive) setUser(session?.user ?? null);
@@ -97,6 +107,15 @@ export default function Home() {
           : err.message
       );
     } else setPassword("");
+  }
+
+  async function signInGoogle() {
+    setError("");
+    setInfo("");
+    if (!supabase) { setError("Connexion indisponible pour le moment."); return; }
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/?google=1" } });
+    if (err) { setBusy(false); setError(err.message); }
   }
 
   async function forgot() {
@@ -167,6 +186,8 @@ export default function Home() {
           <section className="login" id="hub-login">
             <h3>Connecte-toi</h3>
             <p className="sub">Un seul compte ouvre tous tes modules : JamsPlans, JAMAL PERMIS, Langue.</p>
+            <button className="google" type="button" onClick={signInGoogle} disabled={busy}>Continuer avec Google</button>
+            <p className="ou">ou avec ton mot de passe</p>
             <form onSubmit={signIn}>
               <input type="email" placeholder="Adresse mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               <input type="password" placeholder="Mot de passe" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />

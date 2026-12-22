@@ -105,6 +105,9 @@
 .hub .login input:focus{outline:2px solid var(--violet); outline-offset:1px;}
 .hub .login .go{font:inherit; font-weight:600; font-size:15px; padding:13px 16px; border-radius:12px; border:none; cursor:pointer; color:#fff; background:#5b47a8;}
 .hub .login .go:hover{background:#6b56bd;} .hub .login .go:disabled{opacity:.6; cursor:wait;}
+.hub .login .google{width:100%; font:inherit; font-weight:600; font-size:15px; padding:13px 16px; border-radius:12px; border:1px solid var(--line); cursor:pointer; color:var(--ink); background:var(--paper);}
+.hub .login .google:hover{border-color:var(--violet);} .hub .login .google:disabled{opacity:.6; cursor:wait;}
+.hub .login .ou{margin:12px 0; text-align:center; font-size:12.5px; color:var(--muted);}
 .hub .login .err{color:#E2685C; font-size:13px; min-height:1em; margin:0;}
 .hub .login .more{margin:12px 0 0; font-size:13px; color:var(--muted);}
 .hub .login .more a{color:var(--violet); text-decoration:underline;}
