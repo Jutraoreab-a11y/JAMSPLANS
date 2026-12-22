@@ -152,6 +152,17 @@ export default function Home() {
           <p>Discipline, permis, langues : tout ce que tu construis pour devenir meilleur chaque jour, au même endroit. Choisis un module et avance.</p>
         </section>
 
+        <section className="pbs" aria-label="Le problème">
+          {[
+            ["Ce que tu veux", "Devenir meilleur, chaque jour", "Tenir ta discipline, réussir ton permis, parler une autre langue.", "tes objectifs, tes révisions et ton récap du soir au même endroit."],
+            ["Tes chances seul", "La motivation retombe vite", "Sans cadre ni rappel de tes erreurs, on révise au hasard, puis on arrête.", "chaque erreur revient jusqu'à ce qu'elle soit acquise."],
+            ["Le délai", "Des mois sans voir tes progrès", "Quand rien n'est suivi, impossible de savoir si tu avances.", "un petit pas par jour, noté et récapitulé."],
+            ["Les sacrifices", "Des soirées entre dix applications", "Un carnet pour le planning, une appli pour le permis, une autre pour les langues.", "un seul compte ouvre tous tes modules."],
+          ].map(([k, t, pb, r]) => (
+            <article className="pb" key={k}><span>{k}</span><h3>{t}</h3><p>{pb}</p><p className="r"><b>Avec FAMAL :</b> {r}</p></article>
+          ))}
+        </section>
+
         {locked && (
           <section className="login" id="hub-login">
             <h3>Connecte-toi</h3>
