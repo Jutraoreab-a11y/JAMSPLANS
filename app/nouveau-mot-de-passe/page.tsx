@@ -94,7 +94,7 @@ export default function NewPasswordPage() {
     <div className="hub">
       <div className="wrap">
         <div className="top">
-          <div className="brand"><img src="/faml-logo.jpg" width={30} height={30} alt="" style={{ mixBlendMode: "screen", borderRadius: 8 }} /> FAML</div>
+          <div className="brand"><img src="/faml-logo.jpg" width={30} height={30} alt="" style={{ mixBlendMode: "screen", borderRadius: 8 }} /> FAMAL</div>
         </div>
 
         <section className="login" style={{ margin: "40px auto" }}>
@@ -128,7 +128,7 @@ export default function NewPasswordPage() {
                 {sent && <p className="info">{sent}</p>}
                 <button className="go" type="submit" disabled={busy}>{busy ? "Envoi…" : "Recevoir un nouveau lien"}</button>
               </form>
-              <p className="more"><a href="/">Retour à FAML</a></p>
+              <p className="more"><a href="/">Retour à FAMAL</a></p>
             </>
           )}
 

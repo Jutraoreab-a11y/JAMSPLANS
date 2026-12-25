@@ -5,7 +5,7 @@ import { api, sb } from "../../lib/faml-client";
 import { dir, fmtPct, fmtPrice, longDate, TREND_LABEL, type Commodity, type Report } from "../../lib/faml-report";
 import "../faml.css";
 
-// Le Journal FAML : le rapport matinal des matières premières mis en page comme un quotidien.
+// Le Journal FAMAL : le rapport matinal des matières premières mis en page comme un quotidien.
 export default function Journal() {
   const [state, setState] = useState<"load" | "out" | "forbidden" | "ok">("load");
   const [report, setReport] = useState<Report | null>(null);
@@ -51,7 +51,7 @@ export default function Journal() {
             <span>Édition du matin</span>
             <span>{report?.data_time ? "Données : " + report.data_time : ""}</span>
           </div>
-          <h1 className="fj-title">Le Journal FAML</h1>
+          <h1 className="fj-title">Le Journal FAMAL</h1>
           <p className="fj-tagline">Matières premières · Énergie · Métaux · Agricoles</p>
         </header>
 

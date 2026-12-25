@@ -57,7 +57,7 @@ html,body{background:var(--f-bg);}
 @keyframes fl-in{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
 .fl-logo{width:232px; height:232px; margin:-32px 0 -16px; mix-blend-mode:screen; user-select:none;
   -webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%); mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);}
-.fl-word{font:600 40px/1.1 var(--f-serif); letter-spacing:.34em; margin:0 0 24px; padding-left:.34em; /* compense l'espacement final */}
+.fl-word{font:600 40px/1.1 var(--f-serif); letter-spacing:.28em; margin:0 0 24px; padding-left:.28em; /* compense l'espacement final */}
 .fl-line{margin:0 0 48px; color:var(--f-muted); font-size:16px; line-height:1.55; max-width:32ch;}
 .fl-card{width:100%; display:flex; flex-direction:column; align-items:center; gap:16px;}
 .fl-google{width:100%;}

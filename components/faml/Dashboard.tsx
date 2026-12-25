@@ -139,9 +139,9 @@ export default function Dashboard({ user }: { user: User }) {
   return (
     <div className="fd">
       <header className="fd-top">
-        <a className="fd-brand" href="/" aria-label="FAML, accueil">
+        <a className="fd-brand" href="/" aria-label="FAMAL, accueil">
           <img src="/faml-logo.jpg" width={32} height={32} alt="" />
-          <span>FAML</span>
+          <span>FAMAL</span>
         </a>
         <nav className="fd-nav" aria-label="Espaces">
           {panes.map((p, i) => (
@@ -310,7 +310,7 @@ function JournalCard({ report }: { report: Report | null | undefined }) {
   if (!report) {
     return (
       <section className="fd-block fd-journal">
-        <p className="fj-mast">Le Journal FAML</p>
+        <p className="fj-mast">Le Journal FAMAL</p>
         <h2 className="fj-h">Matières premières</h2>
         <p className="fd-empty">Le prochain numéro paraît chaque matin à 7 h 55, mis en page dès que Claude a fini sa revue des marchés.</p>
       </section>
@@ -319,7 +319,7 @@ function JournalCard({ report }: { report: Report | null | undefined }) {
   const top = (report.items || []).slice(0, 4);
   return (
     <a className="fd-block fd-journal" href="/journal">
-      <p className="fj-mast">Le Journal FAML · Édition du matin</p>
+      <p className="fj-mast">Le Journal FAMAL · Édition du matin</p>
       <h2 className="fj-h">{report.headline || "Matières premières"}</h2>
       {report.dek && <p className="fj-dek">{report.dek}</p>}
       {top.length > 0 && (

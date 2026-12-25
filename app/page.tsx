@@ -7,7 +7,7 @@ import Landing from "../components/faml/Landing";
 import Dashboard from "../components/faml/Dashboard";
 import "./faml.css";
 
-// FAML : page d'entrée protégée, puis le tableau de bord personnel.
+// FAMAL : page d'entrée protégée, puis le tableau de bord personnel.
 // Même compte (Supabase de JamsPlans) pour tout : JamsPlans, Langue, Permis.
 export default function Home() {
   const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = vérification en cours

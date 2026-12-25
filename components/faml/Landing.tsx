@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "../../lib/faml-client";
 
-// Porte d'entrée de FAML : le logo, une phrase, la connexion. Rien d'autre.
+// Porte d'entrée de FAMAL : le logo, une phrase, la connexion. Rien d'autre.
 export default function Landing({ initialError = "", checking = false }: { initialError?: string; checking?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +46,7 @@ export default function Landing({ initialError = "", checking = false }: { initi
     <main className="fl">
       <div className="fl-center">
         <img className="fl-logo" src="/faml-logo.jpg" width={232} height={232} alt="" />
-        <h1 className="fl-word">FAML</h1>
+        <h1 className="fl-word">FAMAL</h1>
         <p className="fl-line">Mes mails, mes business, mes outils et mes progrès. Une seule entrée.</p>
 
         <div className="fl-card" aria-busy={checking}>

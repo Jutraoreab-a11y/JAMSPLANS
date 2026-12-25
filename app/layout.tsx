@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FAML",
-  description: "FAML : mails, business, outils et progrès, une seule entrée.",
+  title: "FAMAL",
+  description: "FAMAL : mails, business, outils et progrès, une seule entrée.",
 };
 
 export const viewport: Viewport = {

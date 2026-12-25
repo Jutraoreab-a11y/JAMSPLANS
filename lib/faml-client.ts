@@ -71,7 +71,7 @@ export function hostOf(url: string): string {
   try {
     const h = new URL(url).hostname.replace(/^www\./, "");
     return /sslip\.io$|nip\.io$/.test(h) ? "Serveur FAUCONDEV" : h;
-  } catch { return url.startsWith("/") ? "FAML" : url; }
+  } catch { return url.startsWith("/") ? "FAMAL" : url; }
 }
 
 // Monogramme : initiales des mots (FOMO.DESK → FD), sinon les deux premières lettres.
