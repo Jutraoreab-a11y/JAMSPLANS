@@ -1,5 +1,6 @@
 "use client";
 
+import { Car, Compass, Globe, Smartphone, Target, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createClient, type User } from "@supabase/supabase-js";
 import "./hub.css";
@@ -164,7 +165,7 @@ export default function Home() {
         </div>
 
         <section className="hero">
-          <span className="pill">⚡ Upgrade</span>
+          <span className="pill">Upgrade</span>
           <h1>
             {user && firstName ? <>Bienvenue <em>{firstName}</em>, dans ton espace pour progresser.</> : <>Bienvenue dans <em>ton espace</em> pour progresser.</>}
           </h1>
@@ -205,7 +206,7 @@ export default function Home() {
         <section className="grid" aria-label="Mes modules">
           <a className={"card c-plans" + (locked ? " locked" : "")} href="/jamsplans" aria-label="Ouvrir JamsPlans" onClick={guard}>
             <span className="badge">En ligne</span>
-            <div className="icon">🎯</div>
+            <div className="icon"><Target aria-hidden size={24} /></div>
             <h2>JamsPlans</h2>
             <p>Ta discipline au quotidien : objectifs, planning, journée type, check-liste du soir et récap pour ne rien lâcher.</p>
             <div className="tags"><span className="tag">Objectifs</span><span className="tag">Planning</span><span className="tag">Récap</span></div>
@@ -214,7 +215,7 @@ export default function Home() {
 
           <a className={"card c-permis" + (locked ? " locked" : "")} href="/permis" aria-label="Ouvrir JAMAL PERMIS" onClick={guard}>
             <span className="badge">En ligne</span>
-            <div className="icon">🚗</div>
+            <div className="icon"><Car aria-hidden size={24} /></div>
             <h2>JAMAL PERMIS</h2>
             <p>Apprends les questions de l'épreuve pratique du permis, avec correction et révision de tes erreurs jusqu'à l'examen.</p>
             <div className="tags"><span className="tag">Quiz</span><span className="tag">Corrigé</span><span className="tag">Historique</span></div>
@@ -223,7 +224,7 @@ export default function Home() {
 
           <a className={"card c-langue" + (locked ? " locked" : "")} href="/langue" aria-label="Ouvrir Langue" onClick={guard}>
             <span className="badge">En ligne</span>
-            <div className="icon">🌍</div>
+            <div className="icon"><Globe aria-hidden size={24} /></div>
             <h2>Langue</h2>
             <p>Apprends le vocabulaire en anglais, espagnol, mandarin et arabe : une question à la fois, avec correction et révision des mots ratés.</p>
             <div className="tags"><span className="tag">Anglais</span><span className="tag">Espagnol</span><span className="tag">Mandarin</span><span className="tag">Arabe</span></div>
@@ -238,9 +239,9 @@ export default function Home() {
         </section>
 
         <section className="values">
-          <div className="value"><i>🧭</i><div><b>Un seul endroit</b><span>Tous tes outils d'apprentissage réunis, sans te perdre.</span></div></div>
-          <div className="value"><i>📈</i><div><b>Progresse chaque jour</b><span>De petites actions régulières, suivies et récapitulées.</span></div></div>
-          <div className="value"><i>📱</i><div><b>Partout avec toi</b><span>Sur téléphone comme sur ordinateur.</span></div></div>
+          <div className="value"><i><Compass aria-hidden size={20} /></i><div><b>Un seul endroit</b><span>Tous tes outils d'apprentissage réunis, sans te perdre.</span></div></div>
+          <div className="value"><i><TrendingUp aria-hidden size={20} /></i><div><b>Progresse chaque jour</b><span>De petites actions régulières, suivies et récapitulées.</span></div></div>
+          <div className="value"><i><Smartphone aria-hidden size={20} /></i><div><b>Partout avec toi</b><span>Sur téléphone comme sur ordinateur.</span></div></div>
         </section>
 
         <footer>FAMAL · Upgrade — fait pour avancer, un jour après l'autre.</footer>

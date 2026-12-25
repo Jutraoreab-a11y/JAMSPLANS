@@ -1,10 +1,10 @@
 /* Page d'accueil « FAMAL » (tout est préfixé .hub pour ne pas toucher à JamsPlans). */
 .hub{
-  --paper:#0F1B33; --card:#16264A; --ink:#EDEFF5; --line:#2B3D63; --muted:#9BA8C4;
-  --violet:#A48CE8; --violet-soft:rgba(164,140,232,.16);
-  --blue:#4C8FE0; --blue-soft:rgba(76,143,224,.16);
-  --green:#4CAF6D; --green-soft:rgba(76,175,109,.16);
-  --orange:#E0A83E; --orange-soft:rgba(224,168,62,.16);
+  --paper:#0F1B33; --card:#16264A; --ink:#EDEFF5; --line:#2B3D63; --muted:#B4BFD6;
+  --violet:#C3B2F5; --violet-soft:rgba(164,140,232,.16);
+  --blue:#8DBBF2; --blue-soft:rgba(76,143,224,.16);
+  --green:#7DD69A; --green-soft:rgba(76,175,109,.16);
+  --orange:#F0C36A; --orange-soft:rgba(224,168,62,.16);
   --navy-btn:#2C4E8C; --navy-btn-hover:#355C9E;
   min-height:100vh; color:var(--ink);
   font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased;
@@ -40,14 +40,14 @@
 }
 .hub .card:hover{transform:translateY(-4px); border-color:var(--accent); box-shadow:0 14px 34px rgba(0,0,0,.35);}
 .hub .icon{width:52px; height:52px; border-radius:14px; display:grid; place-items:center; font-size:26px;
-  background:var(--accent-soft); border:1px solid var(--accent);}
+  background:var(--accent-soft); border:1px solid var(--accent); color:var(--accent);}
 .hub .card h2{font-size:24px;}
 .hub .card p{margin:0; font-size:14.5px; line-height:1.55; color:var(--muted); flex:1;}
 .hub .tags{display:flex; flex-wrap:wrap; gap:6px;}
 .hub .tag{font-size:11.5px; padding:4px 9px; border-radius:999px; color:var(--accent); background:var(--accent-soft);}
 .hub .btn{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:13px 16px; border-radius:12px; border:none; font:inherit; font-weight:600; font-size:15px;
+  padding:13px 18px; border-radius:999px; border:none; font:inherit; font-weight:600; font-size:15px;
   color:#fff; background:var(--navy-btn); transition:background .15s ease, gap .15s ease;
 }
 .hub .card:hover .btn{background:var(--navy-btn-hover); gap:16px;}
@@ -60,7 +60,7 @@
 .hub .c-permis{--accent:var(--orange); --accent-soft:var(--orange-soft);}
 .hub .c-langue{--accent:var(--blue); --accent-soft:var(--blue-soft);}
 .hub .c-plans .btn{background:#5b47a8;} .hub .c-plans:hover .btn{background:#6b56bd;}
-.hub .c-permis .btn{background:#a9741a;} .hub .c-permis:hover .btn{background:#bd8420;}
+.hub .c-permis .btn{background:#8a5c10;} .hub .c-permis:hover .btn{background:#9b6914;}
 
 .hub .card.add{background:transparent; border-style:dashed; align-items:center; justify-content:center; text-align:center; color:var(--muted);}
 .hub .card.add:hover{--accent:var(--muted);}
@@ -75,7 +75,7 @@
 
 .hub .toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,30px); opacity:0; pointer-events:none;
   background:var(--card); border:1px solid var(--violet); color:var(--ink); padding:12px 18px; border-radius:12px; font-size:14px;
-  box-shadow:0 10px 30px rgba(0,0,0,.4); transition:all .25s ease; z-index:50; max-width:90vw; text-align:center;}
+  box-shadow:0 10px 30px rgba(0,0,0,.4); transition:opacity .2s cubic-bezier(.22,1,.36,1),transform .2s cubic-bezier(.22,1,.36,1); z-index:50; max-width:90vw; text-align:center;}
 .hub .toast.show{opacity:1; transform:translate(-50%,0);}
 
 @media (max-width:520px){ .hub .hero{padding-top:26px;} .hub .card{padding:20px;} }
@@ -103,9 +103,9 @@
 .hub .login form{display:flex; flex-direction:column; gap:10px;}
 .hub .login input{font:inherit; font-size:15px; padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--ink);}
 .hub .login input:focus{outline:2px solid var(--violet); outline-offset:1px;}
-.hub .login .go{font:inherit; font-weight:600; font-size:15px; padding:13px 16px; border-radius:12px; border:none; cursor:pointer; color:#fff; background:#5b47a8;}
+.hub .login .go{font:inherit; font-weight:600; font-size:15px; padding:13px 18px; border-radius:999px; border:none; cursor:pointer; color:#fff; background:#5b47a8;}
 .hub .login .go:hover{background:#6b56bd;} .hub .login .go:disabled{opacity:.6; cursor:wait;}
-.hub .login .google{width:100%; font:inherit; font-weight:600; font-size:15px; padding:13px 16px; border-radius:12px; border:1px solid var(--line); cursor:pointer; color:var(--ink); background:var(--paper);}
+.hub .login .google{width:100%; font:inherit; font-weight:600; font-size:15px; padding:13px 18px; border-radius:999px; border:1px solid var(--line); cursor:pointer; color:var(--ink); background:var(--paper);}
 .hub .login .google:hover{border-color:var(--violet);} .hub .login .google:disabled{opacity:.6; cursor:wait;}
 .hub .login .ou{margin:12px 0; text-align:center; font-size:12.5px; color:var(--muted);}
 .hub .login .err{color:#E2685C; font-size:13px; min-height:1em; margin:0;}
