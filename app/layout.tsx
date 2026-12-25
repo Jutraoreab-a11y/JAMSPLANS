@@ -22,6 +22,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr">
+      <head>
+        {/* Safari : icône des onglets épinglés (sinon une simple lettre) */}
+        <link rel="mask-icon" href="/icone-epinglee.svg" color="#0f9f94" />
+      </head>
       <body>{children}</body>
     </html>
   );
