@@ -1,0 +1,59 @@
+-- =========================================================
+-- FAML — tableau de bord personnel (à exécuter une fois sur la base jamsplans)
+-- Toutes les tables ont le RLS actif SANS politique : seul le serveur
+-- (clé service_role, routes /api/faml/*) les lit et les écrit.
+-- Les données personnelles (adresses, liens) ne sont jamais dans ce dépôt :
+-- elles sont saisies dans la base ou depuis le tableau de bord.
+-- =========================================================
+
+-- Le ou les comptes qui voient le tableau de bord complet.
+create table if not exists public.faml_owner (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- Empreintes SHA-256 des clés d'envoi (la routine du matin poste ici).
+create table if not exists public.faml_keys (
+  hash text primary key,
+  label text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- Un rapport par jour et par sorte (commodities…), contenu structuré en JSON.
+create table if not exists public.faml_reports (
+  id bigserial primary key,
+  kind text not null default 'commodities',
+  report_date date not null,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  unique (kind, report_date)
+);
+
+-- Boîtes mail affichées le matin : libellé, lien d'ouverture, non-lus.
+create table if not exists public.faml_inbox (
+  id text primary key,
+  label text not null,
+  address text not null default '',
+  url text not null,
+  unread integer,
+  pos integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+-- Applications des slides (business, outils, upgrade) par compte.
+create table if not exists public.faml_apps (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  slide text not null check (slide in ('business','outils','upgrade')),
+  name text not null,
+  url text not null,
+  pos integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists faml_apps_user on public.faml_apps(user_id, slide, pos);
+
+alter table public.faml_owner   enable row level security;
+alter table public.faml_keys    enable row level security;
+alter table public.faml_reports enable row level security;
+alter table public.faml_inbox   enable row level security;
+alter table public.faml_apps    enable row level security;

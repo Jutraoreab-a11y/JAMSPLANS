@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FAMAL",
-  description: "FAMAL : JamsPlans, JAMAL PERMIS, Langue.",
+  title: "FAML",
+  description: "FAML : mails, business, outils et progrès, une seule entrée.",
 };
 
 export const viewport: Viewport = {
@@ -11,6 +11,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#0b0b10",
   viewportFit: "cover",
 };
 
