@@ -1,4 +1,4 @@
-import { admin, json } from "../../../../lib/faml-server";
+import { json } from "../../../../lib/faml-server";
 export const dynamic = "force-dynamic";
 
 // Page d'entrée : données publiques seulement (aucune donnée de compte).
@@ -67,12 +67,10 @@ async function feed(url: string, source: string): Promise<News[]> {
 }
 
 async function build() {
-  const [ix, co, news, site, rep] = await Promise.all([
+  const [ix, co, news] = await Promise.all([
     scan("global", INDICES.map((x) => x[0]), ["close", "change"]).catch(() => new Map()),
     scan("futures", COMMOS.map((x) => x[0]), ["close", "change", "SMA50", "SMA200", "RSI"]).catch(() => new Map()),
     Promise.all(FEEDS.map(([u, s]) => feed(u, s).catch(() => []))),
-    admin()?.from("faml_site").select("value").eq("key", "identity").maybeSingle() ?? null,
-    admin()?.from("faml_reports").select("report_date,data").eq("kind", "commodities").order("report_date", { ascending: false }).limit(1).maybeSingle() ?? null,
   ]);
 
   const markets: Quote[] = [
@@ -93,17 +91,12 @@ async function build() {
   const perSource = new Map<string, number>();
   const mixed = latest.filter((n) => { const c = perSource.get(n.source) || 0; if (c >= 3) return false; perSource.set(n.source, c + 1); return true; }).slice(0, 8);
 
-  const r = (rep as { data?: { report_date: string; data: Record<string, unknown> } | null } | null)?.data;
-  const journal = r ? { date: r.report_date, headline: (r.data.headline as string) || null, dek: (r.data.dek as string) || null, overall: (r.data.overall as string) || null } : null;
-  const identity = ((site as { data?: { value: unknown } | null } | null)?.data?.value as Record<string, unknown>) || null;
 
   return {
     at: new Date().toISOString(),
-    identity,
     markets,
     signals,
     news: mixed,
-    journal,
     sources: { markets: "TradingView (cours différés d'environ 10 min), source utilisée par FOMO.DESK", news: FEEDS.map((f) => f[1]) },
   };
 }

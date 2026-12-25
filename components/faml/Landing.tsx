@@ -1,19 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { sb } from "../../lib/faml-client";
 
-// Page d'entrée de FAMAL, volontairement simple : logo, nom, groupe et poste, connexion.
+// Page d'entrée de FAMAL, volontairement simple : logo, nom de l'outil, connexion.
+// Aucune donnée personnelle ici : l'identité ne s'affiche qu'après connexion.
 // Tout le reste (marchés, actualités, journal, moodboard) est dans le tableau de bord.
 
-type Identity = { group?: string; name?: string; role?: string } | null;
-
 export default function Landing({ initialError = "", checking = false }: { initialError?: string; checking?: boolean }) {
-  const [id, setId] = useState<Identity>(null);
-
-  useEffect(() => {
-    fetch("/api/faml/public").then((r) => (r.ok ? r.json() : null)).then((d) => setId(d?.identity || null)).catch(() => setId(null));
-  }, []);
-
   return (
     <div className="fl fl-simple">
       <div className="f-ambient" aria-hidden />
@@ -21,12 +14,10 @@ export default function Landing({ initialError = "", checking = false }: { initi
         <div className="fl-id">
           <img className="f-logo fl-big" src="/faml-logo.jpg" width={168} height={168} alt="" />
           <h1 className="fl-word">FAMAL</h1>
-          <p className="fl-group">{id?.group || "\u00a0"}</p>
-          <p className="fl-who">{id?.name ? <>{id.name}{id.role && <span> · {id.role}</span>}</> : "\u00a0"}</p>
         </div>
         <Login initialError={initialError} checking={checking} />
       </main>
-      <footer className="fl-foot-simple">{id?.group ? id.group + " · " : ""}FAMAL · accès privé</footer>
+      <footer className="fl-foot-simple">FAMAL · accès privé</footer>
     </div>
   );
 }

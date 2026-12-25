@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { api, BUILTIN, firstNameOf, hostOf, iconFor, monogram, sb, type App, type Slide } from "../../lib/faml-client";
 import { dir, fmtPct, fmtPrice, type Report } from "../../lib/faml-report";
 
+type Identity = { name?: string; role?: string; group?: string; city?: string; lat?: number; lon?: number } | null;
 type Box = { id: string; label: string; address: string; url: string; unread: number | null; updated_at?: string };
 type Task = { id: string; label: string; planning_start: string | null; planning_end: string | null; is_priority: boolean };
 type Pane = { key: "today" | "matin" | Slide; label: string };
@@ -20,6 +21,7 @@ export default function Dashboard({ user }: { user: User }) {
   const [owner, setOwner] = useState(false);
   const [ready, setReady] = useState(false);
   const [first, setFirst] = useState("");
+  const [ident, setIdent] = useState<Identity>(null);
   const [now, setNow] = useState<Date | null>(null);
   const [active, setActive] = useState(0);
   const [inbox, setInbox] = useState<Box[] | null>(null);
@@ -52,10 +54,10 @@ export default function Dashboard({ user }: { user: User }) {
     let alive = true;
     setHidden(readLS<string[]>(LS_HIDDEN, []));
     firstNameOf(user).then((n) => alive && setFirst(n));
-    api<{ owner: boolean }>("/api/faml/me").then((r) => {
+    api<{ owner: boolean; identity: Identity }>("/api/faml/me").then((r) => {
       if (!alive) return;
       const isOwner = !!r.data?.owner;
-      setOwner(isOwner); setReady(true);
+      setOwner(isOwner); setReady(true); setIdent(isOwner ? r.data?.identity || null : null);
       if (!isOwner) { setInbox([]); setReport(null); return; }
       api<{ inbox: Box[] }>("/api/faml/inbox").then((x) => alive && setInbox(x.data?.inbox || []));
       api<{ report: Report | null }>("/api/faml/report").then((x) => alive && setReport(x.data?.report ?? null));
@@ -193,6 +195,12 @@ export default function Dashboard({ user }: { user: User }) {
                   <div className="fd-hello">
                     <h1>{greeting}{first ? ", " + first : ""}.</h1>
                     <p suppressHydrationWarning>{now ? now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</p>
+                    {ident && (ident.name || ident.group) && (
+                      <div className="fd-id">
+                        {ident.name && <p className="fd-id-who"><b>{ident.name}</b>{ident.role && <span> · {ident.role}</span>}</p>}
+                        {ident.group && <p className="fd-id-group">{ident.group}</p>}
+                      </div>
+                    )}
                   </div>
 
                   {owner && (
@@ -226,7 +234,7 @@ export default function Dashboard({ user }: { user: User }) {
                   </div>
                 </>
               ) : p.key === "matin" ? (
-                <MorningBrief owner={owner} />
+                <MorningBrief owner={owner} identity={ident} report={report} />
               ) : (
                 <>
                   <AppSpace

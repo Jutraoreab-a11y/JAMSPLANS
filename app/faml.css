@@ -454,3 +454,10 @@ a.fd-journal:hover{border-color:var(--f-line-2);}
 .fb-temp{font:500 28px/1 var(--f-mono,"IBM Plex Mono",monospace);}
 .fb-weather span:last-child{font-size:13px; color:var(--f-muted); line-height:1.4;}
 .fb-weather b{display:block; color:var(--f-text); font-weight:600; font-size:14px;}
+
+/* Identité du propriétaire, visible seulement après connexion */
+.fd-id{margin-top:16px; padding-top:16px; border-top:1px solid var(--f-line); display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px;}
+.fd-id-who{margin:0; font:400 18px/1.3 var(--f-serif); color:var(--f-text);}
+.fd-id-who b{font-weight:600;}
+.fd-id-who span{color:var(--f-muted);}
+.fd-id-group{margin:0; font:600 11px/1.3 var(--f-sans); letter-spacing:.18em; text-transform:uppercase; color:var(--f-accent);}

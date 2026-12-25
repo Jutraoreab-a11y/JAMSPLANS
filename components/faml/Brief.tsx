@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Report } from "../../lib/faml-report";
 
 // Slide « Le matin » du tableau de bord : météo, marchés, lecture FOMO.DESK de l'or et du Brent,
 // Journal, actualités des 24 dernières heures et moodboard (propriétaire).
@@ -9,9 +10,7 @@ type Signal = { id: string; label: string; unit: string; price: number | null; c
 type News = { title: string; url: string; source: string; at: string };
 type Pub = {
   at: string;
-  identity: { group?: string; name?: string; role?: string; city?: string; lat?: number; lon?: number } | null;
   markets: Quote[]; signals: Signal[]; news: News[];
-  journal: { date: string; headline: string | null; dek: string | null; overall: string | null } | null;
   sources: { markets: string; news: string[] };
 };
 type Weather = { city: string; temp: number; code: number; max: number; min: number };
@@ -31,7 +30,9 @@ const digits = (q: Quote) => (q.price !== null && q.price < 10 ? (q.id.includes(
 const ago = (iso: string) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `il y a ${m} min` : `il y a ${Math.round(m / 60)} h`; };
 const WMO: Record<number, string> = { 0: "Ciel clair", 1: "Peu nuageux", 2: "Éclaircies", 3: "Couvert", 45: "Brouillard", 48: "Brouillard givrant", 51: "Bruine", 53: "Bruine", 55: "Bruine", 61: "Pluie faible", 63: "Pluie", 65: "Forte pluie", 66: "Pluie verglaçante", 67: "Pluie verglaçante", 71: "Neige faible", 73: "Neige", 75: "Forte neige", 77: "Grésil", 80: "Averses", 81: "Averses", 82: "Fortes averses", 85: "Averses de neige", 86: "Averses de neige", 95: "Orage", 96: "Orage et grêle", 99: "Orage et grêle" };
 
-export default function MorningBrief({ owner }: { owner: boolean }) {
+type Identity = { city?: string; lat?: number; lon?: number } | null;
+
+export default function MorningBrief({ owner, identity, report }: { owner: boolean; identity: Identity; report: Report | null | undefined }) {
   const [pub, setPub] = useState<Pub | null | undefined>(undefined);
   const [wx, setWx] = useState<Weather | null>(null);
 
@@ -50,10 +51,10 @@ export default function MorningBrief({ owner }: { owner: boolean }) {
     if (pub === undefined) return;
     let saved: { city: string; lat: number; lon: number } | null = null;
     try { saved = JSON.parse(localStorage.getItem("famal_city") || "null"); } catch { /* rien */ }
-    const id = owner ? pub?.identity : null;
+    const id = owner ? identity : null;
     const c = saved || (id?.lat && id?.lon ? { city: id.city || "Paris", lat: id.lat, lon: id.lon } : { city: "Paris", lat: 48.8566, lon: 2.3522 });
     loadWeather(c.city, c.lat, c.lon);
-  }, [pub, owner, loadWeather]);
+  }, [pub, owner, identity, loadWeather]);
 
   async function changeCity() {
     const q = window.prompt("Ville pour la météo", wx?.city || "");
@@ -153,10 +154,10 @@ export default function MorningBrief({ owner }: { owner: boolean }) {
             <div>
               <div className="fl-sh"><div><span className="fl-kick">Le Journal FAMAL</span><h2>Rapport commodities</h2></div></div>
               {owner ? (
-                <a className="fl-journal glass" href={pub?.journal ? "/journal?date=" + pub.journal.date : "/journal"}>
-                  <span className="fl-kick" suppressHydrationWarning>{pub?.journal ? new Date(pub.journal.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Édition du matin"}</span>
-                  <h3>{pub?.journal?.headline || "Le prochain numéro paraît chaque matin à 7 h 55"}</h3>
-                  <p>{pub?.journal?.dek || "Pétrole, gaz, métaux et produits agricoles : prix, sens, moteurs, scénarios et sources, mis en page comme un quotidien."}</p>
+                <a className="fl-journal glass" href={report ? "/journal?date=" + report.date : "/journal"}>
+                  <span className="fl-kick" suppressHydrationWarning>{report ? new Date(report.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Édition du matin"}</span>
+                  <h3>{report?.headline || "Le prochain numéro paraît chaque matin à 7 h 55"}</h3>
+                  <p>{report?.dek || "Pétrole, gaz, métaux et produits agricoles : prix, sens, moteurs, scénarios et sources, mis en page comme un quotidien."}</p>
                   <span className="f-link">Lire l'édition</span>
                 </a>
               ) : (
