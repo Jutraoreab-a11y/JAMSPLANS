@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JAMAL PERMIS — Quiz épreuve pratique</title>
+<title>Permis · FAMAL</title>
+<link rel="icon" href="/icon.png">
+<meta name="theme-color" content="#07090d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 /* Accès réservé aux personnes connectées : le compte (Supabase) est partagé par tous les modules.
    Sans session enregistrée dans ce navigateur, on revient à « FAMAL » pour se connecter. */
@@ -47,7 +51,7 @@ document.addEventListener("DOMContentLoaded", function(){
 });
 </script>
 <style>
-  :root { --bg:#fdf2f8; --card:#fff; --ink:#4a1d3d; --muted:#9d5a86; --accent:#ec4899; --ok:#10b981; --ko:#f43f5e; --line:#fbcfe8; --soft:#fce7f3; --lav:#f3e8ff; }
+  :root { color-scheme:dark; --bg:#07090D; --card:rgba(255,255,255,.045); --ink:#EAEEF5; --muted:#A7AEBD; --accent:#EAEEF5; --ok:#6FD6A2; --ko:#FF8F8F; --line:rgba(255,255,255,.1); --soft:rgba(255,255,255,.06); --lav:rgba(180,167,245,.12); }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
   main { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -101,6 +105,30 @@ document.addEventListener("DOMContentLoaded", function(){
   .hidden { display:none; }
   .qicon { text-align:center; margin: 4px 0 12px; }
   .qicon svg { width: 150px; height: auto; color: #be185d; background:#fdf2f8; border-radius:14px; padding:8px; }
+
+  /* ---------- DA « Nuit de verre » (FAMAL) ---------- */
+  html { background:#07090D; }
+  body { font-family:Inter, system-ui, sans-serif !important; -webkit-font-smoothing:antialiased; background:
+    radial-gradient(900px 600px at 0% -10%, rgba(143,220,234,.09), transparent 60%),
+    radial-gradient(800px 700px at 110% 110%, rgba(180,167,245,.08), transparent 60%), #07090D !important; background-attachment:fixed !important; }
+  h1, .hello h2 { font-family:"Source Serif 4", Georgia, serif; font-weight:600; letter-spacing:-.01em; }
+  h1, .score-big, .back-espace { color:#EAEEF5 !important; }
+  h3, th, table.stack td[data-label]::before { color:#8FDCEA !important; }
+  .back-espace { color:#A7AEBD !important; }
+  .hello { background:linear-gradient(160deg, rgba(180,167,245,.16), rgba(143,220,234,.08)) !important; border:1px solid rgba(255,255,255,.12); color:#EAEEF5 !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important; border-radius:24px !important; }
+  .card { -webkit-backdrop-filter:saturate(150%) blur(22px); backdrop-filter:saturate(150%) blur(22px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px -28px rgba(0,0,0,.85) !important; border-radius:24px !important; }
+  .btn { color:#07090D !important; border-radius:999px !important; font-weight:600; box-shadow:none !important; transition:opacity .18s cubic-bezier(.22,1,.36,1); }
+  .btn.alt { background:rgba(255,255,255,.04) !important; color:#EAEEF5 !important; border:1px solid rgba(255,255,255,.16) !important; }
+  select { background:#10131A !important; color:#EAEEF5; border-radius:999px !important; }
+  .option { background:rgba(255,255,255,.03) !important; border:1px solid rgba(255,255,255,.1) !important; border-radius:14px !important; transition:background-color .18s cubic-bezier(.22,1,.36,1), border-color .18s cubic-bezier(.22,1,.36,1); }
+  .option:hover:not(:disabled) { border-color:rgba(143,220,234,.5) !important; background:rgba(255,255,255,.07) !important; }
+  .option.good, .feedback.ok { border-color:#6FD6A2 !important; background:rgba(111,214,162,.12) !important; }
+  .option.bad, .feedback.ko { border-color:#FF8F8F !important; background:rgba(255,143,143,.12) !important; }
+  .progress > div { background:#8FDCEA !important; }
+  .qicon svg { color:#8FDCEA !important; background:rgba(255,255,255,.04) !important; border:1px solid rgba(255,255,255,.1); }
+  ::selection { background:rgba(143,220,234,.3); }
+  :focus-visible { outline:2px solid #8FDCEA; outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
 <body>
@@ -116,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <!-- ÉCRAN ACCUEIL -->
   <section id="home" class="card">
     <details>
-      <summary style="cursor:pointer;font-weight:600;color:#9d174d;margin-bottom:8px">Choisir les thématiques à réviser</summary>
+      <summary style="cursor:pointer;font-weight:600;color:#8FDCEA;margin-bottom:8px">Choisir les thématiques à réviser</summary>
       <div id="themeChoices" class="themes"></div>
     </details>
     <div class="row">
@@ -334,13 +362,13 @@ const QUESTIONS_DEMO = [
 
 /* Couleurs par thématique (ajoute-en si tu ajoutes des thèmes) */
 const THEME_COLORS = {
-  "Vérification":      { bg: "#fce7f3", fg: "#be185d", border: "#f472b6" },
-  "Sécurité routière": { bg: "#e0e7ff", fg: "#3730a3", border: "#818cf8" },
-  "Premiers secours":  { bg: "#d1fae5", fg: "#065f46", border: "#34d399" }
+  "Vérification":      { bg: "rgba(180,167,245,.14)", fg: "#CFC6FA", border: "rgba(180,167,245,.4)" },
+  "Sécurité routière": { bg: "rgba(143,220,234,.14)", fg: "#B5E9F2", border: "rgba(143,220,234,.4)" },
+  "Premiers secours":  { bg: "rgba(111,214,162,.14)", fg: "#A6E8C6", border: "rgba(111,214,162,.4)" }
 };
 const FALLBACK_COLORS = [
-  { bg: "#ffedd5", fg: "#9a3412", border: "#fb923c" },
-  { bg: "#cffafe", fg: "#155e75", border: "#22d3ee" }
+  { bg: "rgba(242,196,109,.14)", fg: "#F5D99E", border: "rgba(242,196,109,.4)" },
+  { bg: "rgba(143,182,245,.14)", fg: "#BCD3F8", border: "rgba(143,182,245,.4)" }
 ];
 
 /* Messages d'encouragement */

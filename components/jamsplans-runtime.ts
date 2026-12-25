@@ -4757,6 +4757,9 @@ export function initJamsPlansApp() {
   document.getElementById("signout-btn").addEventListener("click", async ()=>{
     if (SUPABASE_CONFIGURED) await supabaseClient.auth.signOut();
     if (reminderIntervalId) clearInterval(reminderIntervalId);
+    // Une seule porte d'entrée : la déconnexion ramène à FAMAL.
+    window.location.replace("/");
+    return;
     document.getElementById("app-root").style.display = "none";
     document.getElementById("auth-screen").style.display = "flex";
     document.getElementById("auth-email").value = "";
@@ -4841,9 +4844,9 @@ export function initJamsPlansApp() {
       return;
     }
     document.getElementById("app-root").style.display = "none";
-    document.getElementById("auth-screen").style.display = "flex";
     // Lien du mail expiré ou déjà utilisé : Supabase renvoie l'erreur dans l'adresse.
     if (/error_code=|error_description=/.test(INITIAL_HASH)){
+      document.getElementById("auth-screen").style.display = "flex";
       const msgEl = document.getElementById("auth-message");
       msgEl.textContent = /otp_expired/.test(INITIAL_HASH)
         ? "Ce lien a expiré ou a déjà été utilisé. Cliquez sur « Mot de passe oublié ? » pour recevoir un nouveau mail, puis ouvrez-le tout de suite."
@@ -4855,6 +4858,9 @@ export function initJamsPlansApp() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (session){
       await enterApp(session);
+    } else {
+      // Pas de seconde connexion : la page d'entrée FAMAL connecte, puis ramène ici.
+      window.location.replace("/?suite=/jamsplans");
     }
   }
 

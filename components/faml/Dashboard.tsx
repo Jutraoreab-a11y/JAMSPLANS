@@ -1,12 +1,13 @@
 "use client";
+import MorningBrief from "./Brief";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { api, BUILTIN, hostOf, iconFor, monogram, sb, type App, type Slide } from "../../lib/faml-client";
+import { api, BUILTIN, firstNameOf, hostOf, iconFor, monogram, sb, type App, type Slide } from "../../lib/faml-client";
 import { dir, fmtPct, fmtPrice, type Report } from "../../lib/faml-report";
 
 type Box = { id: string; label: string; address: string; url: string; unread: number | null; updated_at?: string };
 type Task = { id: string; label: string; planning_start: string | null; planning_end: string | null; is_priority: boolean };
-type Pane = { key: "today" | Slide; label: string };
+type Pane = { key: "today" | "matin" | Slide; label: string };
 
 const LS_APPS = "faml_apps_v1";
 const LS_HIDDEN = "faml_hidden_v1";
@@ -17,6 +18,8 @@ const hhmm = (t: string | null) => (t ? t.slice(0, 5).replace(":", " h ") : "");
 
 export default function Dashboard({ user }: { user: User }) {
   const [owner, setOwner] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [first, setFirst] = useState("");
   const [now, setNow] = useState<Date | null>(null);
   const [active, setActive] = useState(0);
   const [inbox, setInbox] = useState<Box[] | null>(null);
@@ -31,7 +34,7 @@ export default function Dashboard({ user }: { user: User }) {
   const track = useRef<HTMLDivElement>(null);
 
   const panes: Pane[] = useMemo(
-    () => [{ key: "today", label: "Aujourd'hui" }, ...(owner ? [{ key: "business", label: "Business" } as Pane] : []), { key: "outils", label: "Connecté" }, { key: "upgrade", label: "Upgrade" }],
+    () => [{ key: "today", label: "Aujourd'hui" }, { key: "matin", label: "Le matin" }, ...(owner ? [{ key: "business", label: "Business" } as Pane] : []), { key: "outils", label: "Connecté" }, { key: "upgrade", label: "Upgrade" }],
     [owner]
   );
 
@@ -48,10 +51,11 @@ export default function Dashboard({ user }: { user: User }) {
   useEffect(() => {
     let alive = true;
     setHidden(readLS<string[]>(LS_HIDDEN, []));
+    firstNameOf(user).then((n) => alive && setFirst(n));
     api<{ owner: boolean }>("/api/faml/me").then((r) => {
       if (!alive) return;
       const isOwner = !!r.data?.owner;
-      setOwner(isOwner);
+      setOwner(isOwner); setReady(true);
       if (!isOwner) { setInbox([]); setReport(null); return; }
       api<{ inbox: Box[] }>("/api/faml/inbox").then((x) => alive && setInbox(x.data?.inbox || []));
       api<{ report: Report | null }>("/api/faml/report").then((x) => alive && setReport(x.data?.report ?? null));
@@ -78,6 +82,18 @@ export default function Dashboard({ user }: { user: User }) {
     return () => el.removeEventListener("scroll", onScroll);
   }, [panes.length]);
 
+  // La hauteur de la piste suit la slide affichée : pas de grand vide sous une slide courte.
+  useEffect(() => {
+    const el = track.current;
+    const pane = el?.children[active] as HTMLElement | undefined;
+    if (!el || !pane) return;
+    const fit = () => { el.style.height = pane.offsetHeight + "px"; };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(pane);
+    return () => ro.disconnect();
+  }, [active, panes.length]);
+
   const go = useCallback((i: number) => {
     const el = track.current;
     if (!el) return;
@@ -100,7 +116,7 @@ export default function Dashboard({ user }: { user: User }) {
   }, [active, go]);
 
   const appsFor = (slide: Slide) => [
-    ...BUILTIN.filter((a) => a.slide === slide && !hidden.includes(a.id)).map((a) => ({ ...a, builtin: true })),
+    ...BUILTIN.filter((a) => a.slide === slide && (owner || !a.owner) && !hidden.includes(a.id)).map((a) => ({ ...a, builtin: true })),
     ...custom.filter((a) => a.slide === slide),
   ];
 
@@ -138,9 +154,10 @@ export default function Dashboard({ user }: { user: User }) {
 
   return (
     <div className="fd">
+      <div className="f-ambient" aria-hidden />
       <header className="fd-top">
         <a className="fd-brand" href="/" aria-label="FAMAL, accueil">
-          <img src="/faml-logo.jpg" width={32} height={32} alt="" />
+          <img className="f-logo" src="/faml-logo.jpg" width={40} height={40} alt="" />
           <span>FAMAL</span>
         </a>
         <nav className="fd-nav" aria-label="Espaces">
@@ -153,13 +170,15 @@ export default function Dashboard({ user }: { user: User }) {
         <div className="fd-me">
           <span className="fd-clock" suppressHydrationWarning>{now ? now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
           <button type="button" className="fd-avatar" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} title={user.email || ""}>
-            {(user.email || "?").slice(0, 1).toUpperCase()}
+            {(first || user.email || "?").slice(0, 1).toUpperCase()}
           </button>
           {menu && (
             <div className="fd-menu" role="menu">
-              <p className="fd-menu-mail">{user.email}</p>
+              <p className="fd-menu-mail">{first && <b>{first}</b>}{user.email}</p>
+              <a role="menuitem" href="/jamsplans">Ouvrir JamsPlans</a>
+              {owner && <a role="menuitem" href="/journal">Lire le Journal</a>}
               {hidden.length > 0 && <button role="menuitem" type="button" onClick={() => { restoreBuiltins(); setMenu(false); }}>Rétablir les applications d'origine</button>}
-              <button role="menuitem" type="button" onClick={() => sb()?.auth.signOut()}>Se déconnecter</button>
+              <button role="menuitem" type="button" onClick={() => sb()?.auth.signOut().then(() => window.location.replace("/"))}>Se déconnecter</button>
             </div>
           )}
         </div>
@@ -172,7 +191,7 @@ export default function Dashboard({ user }: { user: User }) {
               {p.key === "today" ? (
                 <>
                   <div className="fd-hello">
-                    <h1>{greeting}.</h1>
+                    <h1>{greeting}{first ? ", " + first : ""}.</h1>
                     <p suppressHydrationWarning>{now ? now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</p>
                   </div>
 
@@ -206,10 +225,14 @@ export default function Dashboard({ user }: { user: User }) {
                     <Agenda tasks={tasks} />
                   </div>
                 </>
+              ) : p.key === "matin" ? (
+                <MorningBrief owner={owner} />
               ) : (
                 <>
                   <AppSpace
                     slide={p.key}
+                    owner={owner}
+                    ready={ready}
                     apps={appsFor(p.key)}
                     editing={editing === p.key}
                     onEdit={() => setEditing(editing === p.key ? null : (p.key as Slide))}
@@ -236,8 +259,8 @@ const SPACE_TEXT: Record<Slide, { title: string; sub: string; empty: string }> =
   upgrade: { title: "Upgrade", sub: "Agenda, anglais, permis : ce qui te fait progresser.", empty: "Ajoute un module pour progresser." },
 };
 
-function AppSpace({ slide, apps, editing, onEdit, onAdd, onRemove }: {
-  slide: Slide; apps: App[]; editing: boolean; onEdit: () => void; onAdd: (name: string, url: string) => void; onRemove: (a: App) => void;
+function AppSpace({ slide, owner, ready, apps, editing, onEdit, onAdd, onRemove }: {
+  slide: Slide; owner: boolean; ready: boolean; apps: App[]; editing: boolean; onEdit: () => void; onAdd: (name: string, url: string) => void; onRemove: (a: App) => void;
 }) {
   const t = SPACE_TEXT[slide];
   const [name, setName] = useState("");
@@ -262,7 +285,15 @@ function AppSpace({ slide, apps, editing, onEdit, onAdd, onRemove }: {
         <button type="button" className={"f-btn " + (editing ? "f-primary" : "f-ghost")} onClick={onEdit}>{editing ? "Terminé" : "Modifier"}</button>
       </div>
 
-      {apps.length === 0 && !editing && <p className="fd-empty">{t.empty}</p>}
+      {ready && apps.length === 0 && !editing && (
+        <div className="fd-block fd-start">
+          <h3>{slide === "outils" ? "Ton espace est vierge" : "Rien ici pour l'instant"}</h3>
+          <p>{slide === "outils" && !owner
+            ? "Pose les liens de tes outils : ta messagerie, tes IA, ta boutique, tes réseaux. Ils restent dans ton compte et s'ouvrent en un clic."
+            : t.empty}</p>
+          <button type="button" className="f-btn f-primary" onClick={onEdit}>Ajouter un lien</button>
+        </div>
+      )}
 
       <ul className={"fd-apps" + (editing ? " editing" : "")}>
         {apps.map((a) => {
@@ -285,8 +316,9 @@ function AppSpace({ slide, apps, editing, onEdit, onAdd, onRemove }: {
       </ul>
 
       {editing && (
-        <form className="fd-add" onSubmit={submit}>
+        <form className="fd-block fd-add" onSubmit={submit}>
           <h3>Ajouter une application</h3>
+          <p>Un nom et un lien suffisent : l'icône du site s'affiche toute seule.</p>
           <div className="fd-add-row">
             <div>
               <label className="f-label" htmlFor={"n-" + slide}>Nom</label>

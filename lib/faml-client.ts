@@ -25,33 +25,35 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
 }
 
 export type Slide = "business" | "outils" | "upgrade";
-export type App = { id: string; slide: Slide; name: string; url: string; builtin?: boolean; note?: string; icon?: string; mono?: string };
+export type App = { id: string; slide: Slide; name: string; url: string; builtin?: boolean; note?: string; icon?: string; mono?: string; owner?: boolean };
 
-// Applications fournies d'office : outils publics uniquement (le dépôt est public,
-// les liens personnels et business vivent dans la base ou dans le navigateur).
+// Applications fournies d'office. Tout compte démarre avec JamsPlans et les outils de langue ;
+// le reste (owner: true) n'apparaît que pour le propriétaire. Les autres comptes posent leurs propres liens.
+// Le dépôt est public : les liens personnels et business vivent dans la base ou dans le navigateur.
 export const BUILTIN: App[] = [
   { id: "b-jamsplans", slide: "upgrade", name: "JamsPlans", url: "/jamsplans", note: "Agenda", mono: "JP" },
   { id: "b-langue", slide: "upgrade", name: "Anglais", url: "/langue", note: "Langues", mono: "EN" },
-  { id: "b-permis", slide: "upgrade", name: "Permis", url: "/permis", note: "Code et pratique", mono: "P" },
+  { id: "b-duolingo", slide: "upgrade", name: "Duolingo", url: "https://www.duolingo.com/learn", note: "Leçon du jour", icon: "duolingo.com" },
+  { id: "b-permis", slide: "upgrade", name: "Permis", url: "/permis", note: "Code et pratique", mono: "P", owner: true },
 
-  { id: "o-gmail", slide: "outils", name: "Gmail", url: "https://mail.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png" },
-  { id: "o-outlook", slide: "outils", name: "Outlook", url: "https://outlook.office.com/mail/" },
-  { id: "o-claude", slide: "outils", name: "Claude", url: "https://claude.ai/" },
-  { id: "o-gemini", slide: "outils", name: "Gemini", url: "https://gemini.google.com/" },
-  { id: "o-chatgpt", slide: "outils", name: "ChatGPT", url: "https://chatgpt.com/" },
-  { id: "o-canva", slide: "outils", name: "Canva", url: "https://www.canva.com/" },
-  { id: "o-shopify", slide: "outils", name: "Shopify", url: "https://admin.shopify.com/", icon: "shopify.com" },
-  { id: "o-stripe", slide: "outils", name: "Stripe", url: "https://dashboard.stripe.com/" },
-  { id: "o-drive", slide: "outils", name: "Drive", url: "https://drive.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png" },
-  { id: "o-agenda", slide: "outils", name: "Agenda", url: "https://calendar.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png" },
-  { id: "o-onedrive", slide: "outils", name: "OneDrive", url: "https://www.office.com/" },
-  { id: "o-whatsapp", slide: "outils", name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "whatsapp.com" },
-  { id: "o-instagram", slide: "outils", name: "Instagram", url: "https://www.instagram.com/" },
-  { id: "o-tiktok", slide: "outils", name: "TikTok Studio", url: "https://www.tiktok.com/tiktokstudio" },
-  { id: "o-youtube", slide: "outils", name: "YouTube Studio", url: "https://studio.youtube.com/", icon: "youtube.com" },
-  { id: "o-meta", slide: "outils", name: "Meta Business", url: "https://business.facebook.com/" },
-  { id: "o-elevenlabs", slide: "outils", name: "ElevenLabs", url: "https://elevenlabs.io/app" },
-  { id: "o-github", slide: "outils", name: "GitHub", url: "https://github.com/" },
+  { id: "o-gmail", slide: "outils", name: "Gmail", url: "https://mail.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png", owner: true },
+  { id: "o-outlook", slide: "outils", name: "Outlook", url: "https://outlook.office.com/mail/", owner: true },
+  { id: "o-claude", slide: "outils", name: "Claude", url: "https://claude.ai/", owner: true },
+  { id: "o-gemini", slide: "outils", name: "Gemini", url: "https://gemini.google.com/", owner: true },
+  { id: "o-chatgpt", slide: "outils", name: "ChatGPT", url: "https://chatgpt.com/", owner: true },
+  { id: "o-canva", slide: "outils", name: "Canva", url: "https://www.canva.com/", owner: true },
+  { id: "o-shopify", slide: "outils", name: "Shopify", url: "https://admin.shopify.com/", icon: "shopify.com", owner: true },
+  { id: "o-stripe", slide: "outils", name: "Stripe", url: "https://dashboard.stripe.com/", owner: true },
+  { id: "o-drive", slide: "outils", name: "Drive", url: "https://drive.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png", owner: true },
+  { id: "o-agenda", slide: "outils", name: "Agenda", url: "https://calendar.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png", owner: true },
+  { id: "o-onedrive", slide: "outils", name: "OneDrive", url: "https://www.office.com/", owner: true },
+  { id: "o-whatsapp", slide: "outils", name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "whatsapp.com", owner: true },
+  { id: "o-instagram", slide: "outils", name: "Instagram", url: "https://www.instagram.com/", owner: true },
+  { id: "o-tiktok", slide: "outils", name: "TikTok Studio", url: "https://www.tiktok.com/tiktokstudio", owner: true },
+  { id: "o-youtube", slide: "outils", name: "YouTube Studio", url: "https://studio.youtube.com/", icon: "youtube.com", owner: true },
+  { id: "o-meta", slide: "outils", name: "Meta Business", url: "https://business.facebook.com/", owner: true },
+  { id: "o-elevenlabs", slide: "outils", name: "ElevenLabs", url: "https://elevenlabs.io/app", owner: true },
+  { id: "o-github", slide: "outils", name: "GitHub", url: "https://github.com/", owner: true },
 ];
 
 // Icône : favicon public pour les grands services, monogramme pour le reste
@@ -80,4 +82,27 @@ export function monogram(name: string): string {
   if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
   const w = words[0] || "?";
   return w.length > 1 ? w[0].toUpperCase() + w[1].toLowerCase() : w.toUpperCase();
+}
+
+// Prénom du compte : métadonnées (inscription ou Google), sinon profil JamsPlans, sinon mémoire du navigateur.
+export async function firstNameOf(user: { id: string; user_metadata?: Record<string, unknown> }): Promise<string> {
+  const m = user.user_metadata || {};
+  const direct = (m.first_name || m.given_name || (typeof m.full_name === "string" ? m.full_name.split(" ")[0] : "") || (typeof m.name === "string" ? m.name.split(" ")[0] : "")) as string;
+  if (direct && String(direct).trim()) return String(direct).trim();
+  try {
+    const { data } = (await sb()?.from("profiles").select("first_name").eq("id", user.id).maybeSingle()) || { data: null };
+    const n = (data as { first_name?: string } | null)?.first_name;
+    if (n && n.trim()) return n.trim();
+  } catch { /* profil absent */ }
+  try { const c = JSON.parse(localStorage.getItem("famal_first_name") || "null"); if (c && c.id === user.id && c.name) return String(c.name); } catch { /* rien */ }
+  return "";
+}
+
+// Après connexion, revenir à la page demandée (une seule connexion pour tout FAMAL).
+export function nextPath(): string | null {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const n = q.get("suite") || (q.get("connexion") ? "/" + q.get("connexion") : null);
+    return n && /^\/[a-z0-9/_-]*$/i.test(n) && n !== "/" ? n : null;
+  } catch { return null; }
 }

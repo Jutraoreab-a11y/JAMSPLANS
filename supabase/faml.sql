@@ -57,3 +57,11 @@ alter table public.faml_keys    enable row level security;
 alter table public.faml_reports enable row level security;
 alter table public.faml_inbox   enable row level security;
 alter table public.faml_apps    enable row level security;
+
+-- Identité publique de la page d'entrée (groupe, nom, fonction, ville météo) : en base, jamais dans le code.
+create table if not exists public.faml_site (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.faml_site enable row level security;

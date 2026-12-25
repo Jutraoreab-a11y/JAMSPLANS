@@ -1,26 +1,28 @@
 /* CSS extrait tel quel de prototype.html. */
   :root{
-    --paper:#0F1B33;
-    --card:#16264A;
-    --ink:#EDEFF5;
-    --line:#2B3D63;
-    --muted:#9BA8C4;
-    --violet:#A48CE8;
-    --violet-soft:rgba(164,140,232,0.16);
-    --navy-btn:#2C4E8C;
-    --navy-btn-hover:#355C9E;
-    --green:#4CAF6D;
-    --green-soft:rgba(76,175,109,0.16);
-    --orange:#E0A83E;
-    --orange-soft:rgba(224,168,62,0.16);
-    --red:#E2685C;
-    --red-soft:rgba(226,104,92,0.16);
-    --blue:#4C8FE0;
-    --blue-soft:rgba(76,143,224,0.16);
-    --empty:#1D2C50;
+    /* DA « Nuit de verre » de FAMAL */
+    --paper:#07090D;
+    --card:rgba(255,255,255,.045);
+    --ink:#EAEEF5;
+    --line:rgba(255,255,255,.1);
+    --muted:#A7AEBD;
+    --violet:#8FDCEA;
+    --violet-soft:rgba(143,220,234,.14);
+    --navy-btn:#EAEEF5;
+    --navy-btn-hover:#FFFFFF;
+    --green:#6FD6A2;
+    --green-soft:rgba(111,214,162,.14);
+    --orange:#F2C46D;
+    --orange-soft:rgba(242,196,109,.14);
+    --red:#FF8F8F;
+    --red-soft:rgba(255,143,143,.14);
+    --blue:#8FB6F5;
+    --blue-soft:rgba(143,182,245,.14);
+    --empty:rgba(255,255,255,.06);
+    --solid:#10131A;
   }
   *{box-sizing:border-box;}
-  html{color-scheme:dark; background:#0F1B33; min-height:100%;}
+  html{color-scheme:dark; background:#07090D; min-height:100%;}
   body{
     margin:0;
     min-height:100vh;
@@ -29,16 +31,19 @@
     font-family:'Inter',system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
   }
-  #app-root{background:var(--paper); min-height:100vh;}
+  #app-root{background:
+    radial-gradient(900px 600px at 0% -10%, rgba(143,220,234,.08), transparent 60%),
+    radial-gradient(800px 700px at 110% 110%, rgba(180,167,245,.07), transparent 60%),
+    var(--paper); background-attachment:fixed; min-height:100vh;}
   h1,h2,h3{font-family:'Source Serif 4',Georgia,serif; margin:0;}
   .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;}
   .wrap{max-width:760px; margin:0 auto; padding:0 16px;}
-  header{border-bottom:1px solid var(--line); background:rgba(15,27,51,.92);}
+  header{border-bottom:1px solid var(--line); background:rgba(7,9,13,.72); -webkit-backdrop-filter:saturate(150%) blur(22px); backdrop-filter:saturate(150%) blur(22px);}
   header .wrap{padding:20px 16px;}
   header h1{font-size:24px; color:var(--violet);}
   header p{margin:4px 0 0; font-size:14px; color:var(--muted);}
 
-  nav{border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(15,27,51,.94); backdrop-filter:blur(4px); z-index:20;}
+  nav{border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(7,9,13,.94); backdrop-filter:blur(4px); z-index:20;}
   nav .wrap{display:flex; gap:4px; padding:0 16px;}
   nav button{
     display:flex; align-items:center; gap:6px;
@@ -93,11 +98,11 @@
     padding:8px 10px; font-size:14px; font-family:inherit; outline:none;
   }
   input::placeholder{color:var(--muted); opacity:1;}
-  select option{color:#1B1B1D; background:#fff;}
+  select option{color:#EAEEF5; background:#10131A;}
   input:focus, select:focus{border-color:var(--ink);}
   button.btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    background:var(--navy-btn); color:#F5F7FC; border:none; border-radius:6px;
+    background:var(--navy-btn); color:#07090D; border:none; border-radius:999px; font-weight:600;
     padding:9px 16px; font-size:14px; cursor:pointer; font-family:inherit;
   }
   button.btn:hover{opacity:.9;}
@@ -106,7 +111,7 @@
     border:1px solid var(--line); background:none; border-radius:999px;
     padding:5px 12px; font-size:12px; color:var(--muted); cursor:pointer; font-family:inherit;
   }
-  button.pill.active{border-color:var(--navy-btn); background:var(--navy-btn); color:#F5F7FC; font-weight:700;}
+  button.pill.active{border-color:var(--navy-btn); background:var(--navy-btn); color:#07090D; font-weight:700;}
   button.pill.pill-new{
     background:#fff; color:#111; border:2px solid #fff; font-weight:700;
     padding:11px 22px; font-size:15px; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,.18);
@@ -134,7 +139,7 @@
   }
   .np-day-chip input{width:auto; margin:0;}
   .np-day-chip:has(input:checked){
-    font-weight:700; color:var(--navy-btn); border-color:var(--navy-btn); background:rgba(44,78,140,.08);
+    font-weight:700; color:var(--navy-btn); border-color:var(--navy-btn); background:rgba(143,220,234,.08);
   }
 
   .obj-form{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;}
@@ -174,7 +179,7 @@
     border:1px solid var(--line); border-radius:6px; padding:8px 4px;
     font-size:12px; color:var(--muted); cursor:pointer; background:none; font-family:inherit;
   }
-  .status-btn.active{border-color:var(--navy-btn); background:var(--navy-btn); color:#F5F7FC;}
+  .status-btn.active{border-color:var(--navy-btn); background:var(--navy-btn); color:#07090D;}
   .status-btn:disabled{cursor:default; opacity:.75;}
 
   /* Une fois la check-liste enregistrée pour cet élément : le bloc se
@@ -459,7 +464,7 @@
   .cat-picker-swatch{width:10px; height:10px; border-radius:3px; flex-shrink:0; display:inline-block;}
   .cat-picker-panel{
     position:absolute; z-index:50; left:0; right:0; top:calc(100% + 4px); min-width:230px;
-    background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px;
+    background:var(--solid); border:1px solid var(--line); border-radius:8px; padding:6px;
     box-shadow:0 10px 28px rgba(0,0,0,.45); max-height:340px; overflow-y:auto;
   }
   .cat-picker-row{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:6px; cursor:pointer; font-size:13.5px;}
@@ -476,3 +481,11 @@
 
   /* Note d'un objectif */
   .obj-note{margin-top:6px; font-size:12.5px; color:var(--muted); white-space:pre-wrap; border-left:2px solid var(--line); padding-left:8px;}
+
+/* ---------- Finitions verre (FAMAL) ---------- */
+.card, .panel, .stat, #auth-screen .auth-card{ -webkit-backdrop-filter:saturate(150%) blur(22px); backdrop-filter:saturate(150%) blur(22px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -24px rgba(0,0,0,.8); }
+.modal-box, .modal-card, dialog, .sheet{ background:var(--solid) !important; }
+button, .btn{ transition:background-color .18s cubic-bezier(.22,1,.36,1), border-color .18s cubic-bezier(.22,1,.36,1), color .18s cubic-bezier(.22,1,.36,1), transform .18s cubic-bezier(.22,1,.36,1); }
+::selection{ background:rgba(143,220,234,.3); }
+:focus-visible{ outline:2px solid #8FDCEA; outline-offset:2px; }
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }

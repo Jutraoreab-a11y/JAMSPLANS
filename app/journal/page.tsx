@@ -25,13 +25,14 @@ export default function Journal() {
     sb()?.auth.getSession().then(({ data }) => (data.session ? load(new URLSearchParams(location.search).get("date") || undefined) : setState("out")));
   }, []);
 
-  if (state === "out") { if (typeof window !== "undefined") window.location.replace("/"); return null; }
+  if (state === "out") { if (typeof window !== "undefined") window.location.replace("/?suite=/journal"); return null; }
 
   const items = report?.items || [];
   const groups = Array.from(new Set(items.map((c) => c.group || "Marchés")));
 
   return (
     <div className="fj">
+      <div className="f-ambient" aria-hidden />
       <div className="fj-paper">
         <nav className="fj-bar">
           <a href="/" className="f-link">Tableau de bord</a>
