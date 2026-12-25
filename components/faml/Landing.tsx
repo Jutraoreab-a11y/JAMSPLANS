@@ -4,7 +4,7 @@ import { sb } from "../../lib/faml-client";
 
 // Page d'entrée de FAMAL, volontairement simple : logo, nom de l'outil, connexion.
 // Aucune donnée personnelle ici : l'identité ne s'affiche qu'après connexion.
-// Tout le reste (marchés, actualités, journal, moodboard) est dans le tableau de bord.
+// Tout le reste (rapport, tâches, mails, visual board) est dans le tableau de bord.
 
 export default function Landing({ initialError = "", checking = false }: { initialError?: string; checking?: boolean }) {
   return (

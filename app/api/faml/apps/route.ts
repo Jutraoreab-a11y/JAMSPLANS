@@ -13,7 +13,9 @@ export async function GET(req: Request) {
   if (!v) return json({ error: "Session manquante" }, 401);
   const db = admin();
   if (!db) return json({ apps: null });
-  const { data, error } = await db.from("faml_apps").select("id,slide,name,url,pos").eq("user_id", v.id).order("pos");
+  const list = (cols: string) => db.from("faml_apps").select(cols).eq("user_id", v.id).order("pos");
+  let { data, error } = await list("id,slide,name,url,pos,icon,icon_fill");
+  if (error) ({ data, error } = await list("id,slide,name,url,pos")); // base sans les colonnes d'icône
   if (error) return json({ apps: null, error: error.message }); // table absente : le navigateur garde sa copie locale
   return json({ apps: data });
 }

@@ -25,7 +25,7 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
 }
 
 export type Slide = "business" | "outils" | "upgrade";
-export type App = { id: string; slide: Slide; name: string; url: string; builtin?: boolean; note?: string; icon?: string; mono?: string; owner?: boolean };
+export type App = { id: string; slide: Slide; name: string; url: string; builtin?: boolean; note?: string; icon?: string | null; icon_fill?: boolean; mono?: string; owner?: boolean };
 
 // Applications fournies d'office. Tout compte démarre avec JamsPlans et les outils de langue ;
 // le reste (owner: true) n'apparaît que pour le propriétaire. Les autres comptes posent leurs propres liens.
@@ -33,33 +33,33 @@ export type App = { id: string; slide: Slide; name: string; url: string; builtin
 export const BUILTIN: App[] = [
   { id: "b-jamsplans", slide: "upgrade", name: "JamsPlans", url: "/jamsplans", note: "Agenda", mono: "JP" },
   { id: "b-langue", slide: "upgrade", name: "Anglais", url: "/langue", note: "Langues", mono: "EN" },
-  { id: "b-duolingo", slide: "upgrade", name: "Duolingo", url: "https://www.duolingo.com/learn", note: "Leçon du jour", icon: "duolingo.com" },
+  { id: "b-duolingo", slide: "upgrade", name: "Duolingo", url: "https://www.duolingo.com/learn", note: "Leçon du jour", icon: "/icons/duolingo.png", icon_fill: true },
   { id: "b-permis", slide: "upgrade", name: "Permis", url: "/permis", note: "Code et pratique", mono: "P", owner: true },
 
-  { id: "o-gmail", slide: "outils", name: "Gmail", url: "https://mail.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png", owner: true },
-  { id: "o-outlook", slide: "outils", name: "Outlook", url: "https://outlook.office.com/mail/", owner: true },
-  { id: "o-claude", slide: "outils", name: "Claude", url: "https://claude.ai/", owner: true },
-  { id: "o-gemini", slide: "outils", name: "Gemini", url: "https://gemini.google.com/", owner: true },
-  { id: "o-chatgpt", slide: "outils", name: "ChatGPT", url: "https://chatgpt.com/", owner: true },
-  { id: "o-canva", slide: "outils", name: "Canva", url: "https://www.canva.com/", owner: true },
-  { id: "o-shopify", slide: "outils", name: "Shopify", url: "https://admin.shopify.com/", icon: "shopify.com", owner: true },
-  { id: "o-stripe", slide: "outils", name: "Stripe", url: "https://dashboard.stripe.com/", owner: true },
-  { id: "o-drive", slide: "outils", name: "Drive", url: "https://drive.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png", owner: true },
-  { id: "o-agenda", slide: "outils", name: "Agenda", url: "https://calendar.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png", owner: true },
-  { id: "o-onedrive", slide: "outils", name: "OneDrive", url: "https://www.office.com/", owner: true },
-  { id: "o-whatsapp", slide: "outils", name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "whatsapp.com", owner: true },
-  { id: "o-instagram", slide: "outils", name: "Instagram", url: "https://www.instagram.com/", owner: true },
-  { id: "o-tiktok", slide: "outils", name: "TikTok Studio", url: "https://www.tiktok.com/tiktokstudio", owner: true },
-  { id: "o-youtube", slide: "outils", name: "YouTube Studio", url: "https://studio.youtube.com/", icon: "youtube.com", owner: true },
-  { id: "o-meta", slide: "outils", name: "Meta Business", url: "https://business.facebook.com/", owner: true },
-  { id: "o-elevenlabs", slide: "outils", name: "ElevenLabs", url: "https://elevenlabs.io/app", owner: true },
-  { id: "o-github", slide: "outils", name: "GitHub", url: "https://github.com/", owner: true },
+  { id: "o-gmail", slide: "outils", name: "Gmail", url: "https://mail.google.com/", icon: "/icons/gmail.png", owner: true },
+  { id: "o-outlook", slide: "outils", name: "Outlook", url: "https://outlook.office.com/mail/", icon: "/icons/outlook.png", icon_fill: true, owner: true },
+  { id: "o-claude", slide: "outils", name: "Claude", url: "https://claude.ai/", icon: "/icons/claude.png", icon_fill: true, owner: true },
+  { id: "o-gemini", slide: "outils", name: "Gemini", url: "https://gemini.google.com/", icon: "/icons/gemini.png", owner: true },
+  { id: "o-chatgpt", slide: "outils", name: "ChatGPT", url: "https://chatgpt.com/", icon: "/icons/chatgpt.png", icon_fill: true, owner: true },
+  { id: "o-canva", slide: "outils", name: "Canva", url: "https://www.canva.com/", icon: "/icons/canva.png", icon_fill: true, owner: true },
+  { id: "o-shopify", slide: "outils", name: "Shopify", url: "https://admin.shopify.com/", icon: "/icons/shopify.png", owner: true },
+  { id: "o-stripe", slide: "outils", name: "Stripe", url: "https://dashboard.stripe.com/", icon: "/icons/stripe.png", icon_fill: true, owner: true },
+  { id: "o-drive", slide: "outils", name: "Google Drive", url: "https://drive.google.com/", icon: "/icons/drive.png", owner: true },
+  { id: "o-agenda", slide: "outils", name: "Google Agenda", url: "https://calendar.google.com/", icon: "/icons/agenda.png", owner: true },
+  { id: "o-onedrive", slide: "outils", name: "Microsoft 365", url: "https://www.office.com/", icon: "/icons/microsoft365.png", owner: true },
+  { id: "o-whatsapp", slide: "outils", name: "WhatsApp", url: "https://web.whatsapp.com/", icon: "/icons/whatsapp.png", owner: true },
+  { id: "o-instagram", slide: "outils", name: "Instagram", url: "https://www.instagram.com/", icon: "/icons/instagram.png", icon_fill: true, owner: true },
+  { id: "o-tiktok", slide: "outils", name: "TikTok Studio", url: "https://www.tiktok.com/tiktokstudio", icon: "/icons/tiktok.png", icon_fill: true, owner: true },
+  { id: "o-youtube", slide: "outils", name: "YouTube Studio", url: "https://studio.youtube.com/", icon: "/icons/youtube.png", owner: true },
+  { id: "o-meta", slide: "outils", name: "Meta Business Suite", url: "https://business.facebook.com/", icon: "/icons/meta.png", owner: true },
+  { id: "o-elevenlabs", slide: "outils", name: "ElevenLabs", url: "https://elevenlabs.io/app", icon: "/icons/elevenlabs.png", icon_fill: true, owner: true },
+  { id: "o-github", slide: "outils", name: "GitHub", url: "https://github.com/", icon: "/icons/github.png", icon_fill: true, owner: true },
 ];
 
 // Icône : favicon public pour les grands services, monogramme pour le reste
 // (adresses internes, IP, sous-domaines techniques : rien n'est envoyé à un tiers).
-export function iconFor(url: string, icon?: string): string | null {
-  if (icon) return /^https:\/\//.test(icon) ? icon : `https://www.google.com/s2/favicons?domain=${icon}&sz=128`;
+export function iconFor(url: string, icon?: string | null): string | null {
+  if (icon) return /^(https:\/\/|\/|data:image\/)/.test(icon) ? icon : `https://www.google.com/s2/favicons?domain=${icon}&sz=128`;
   try {
     const u = new URL(url, "https://x.invalid");
     if (u.hostname === "x.invalid" || /sslip\.io$|nip\.io$|^\d+\.\d+\.\d+\.\d+$|localhost/.test(u.hostname)) return null;
@@ -72,7 +72,7 @@ export function iconFor(url: string, icon?: string): string | null {
 export function hostOf(url: string): string {
   try {
     const h = new URL(url).hostname.replace(/^www\./, "");
-    return /sslip\.io$|nip\.io$/.test(h) ? "Serveur FAUCONDEV" : h;
+    return /sslip\.io$|nip\.io$/.test(h) ? "" : h;
   } catch { return url.startsWith("/") ? "FAMAL" : url; }
 }
 

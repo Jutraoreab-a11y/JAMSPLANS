@@ -65,3 +65,18 @@ create table if not exists public.faml_site (
   updated_at timestamptz not null default now()
 );
 alter table public.faml_site enable row level security;
+
+-- Icône officielle d'une application (image en data URL ou lien https) et son cadrage :
+-- icon_fill = l'image occupe toute la tuile ; sinon elle est posée au centre avec une marge.
+alter table public.faml_apps add column if not exists icon text;
+alter table public.faml_apps add column if not exists icon_fill boolean not null default false;
+
+-- Visual board : une image privée par compte, servie seulement à son propriétaire par /api/faml/visual.
+create table if not exists public.faml_visuals (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data text not null,
+  width integer not null,
+  height integer not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.faml_visuals enable row level security;
