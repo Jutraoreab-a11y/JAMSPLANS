@@ -80,3 +80,33 @@ create table if not exists public.faml_visuals (
   updated_at timestamptz not null default now()
 );
 alter table public.faml_visuals enable row level security;
+
+-- Catégorie d'une application (Marques, SaaS, Création…), modifiable depuis le tableau de bord.
+alter table public.faml_apps add column if not exists cat text;
+
+-- Réglages d'un compte : applications d'origine retirées ou modifiées, vision. Gardés ici, pas seulement dans le navigateur.
+create table if not exists public.faml_prefs (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  key text not null,
+  value jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table public.faml_prefs enable row level security;
+
+-- Notifications du Board : une ligne par sujet. Elle reste ouverte jusqu'à « Ignorer » ou « Traiter ».
+create table if not exists public.faml_notifs (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null,
+  title text not null,
+  detail text not null default '',
+  level text not null default 'info' check (level in ('info','attention','critique')),
+  url text,
+  n integer not null default 0,
+  since timestamptz not null default now(),
+  state text not null default 'open' check (state in ('open','ignore','traite')),
+  resolved boolean not null default false,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind)
+);
+alter table public.faml_notifs enable row level security;

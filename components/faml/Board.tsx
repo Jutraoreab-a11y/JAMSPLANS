@@ -2,8 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, sb } from "../../lib/faml-client";
 import type { Report } from "../../lib/faml-report";
+import { phraseDuJour } from "../../lib/phrases";
+import Notifs from "./Notifs";
+import type { Notify } from "./Notifs";
 
-// Slide « Board » : rapport du matin, or et Brent, tâches par source, boîtes mail.
+// Slide « Board » : notifications, priorités, rapport du matin, or et Brent, tâches par source, boîtes mail.
 
 export type Identity = { name?: string; role?: string; group?: string; city?: string; lat?: number; lon?: number } | null;
 export type Box = { id: string; label: string; address: string; url: string; unread: number | null; updated_at?: string };
@@ -19,53 +22,76 @@ const WMO: Record<number, string> = { 0: "Ciel clair", 1: "Peu nuageux", 2: "Éc
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const shortDay = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
-export default function Board({ userId, owner, ready, first, now, identity, inbox, report }: {
-  userId: string; owner: boolean; ready: boolean; first: string; now: Date | null; identity: Identity; inbox: Box[] | null; report: Report | null | undefined;
+export default function Board({ userId, owner, ready, first, now, identity, inbox, report, notify }: {
+  userId: string; owner: boolean; ready: boolean; first: string; now: Date | null; identity: Identity; inbox: Box[] | null; report: Report | null | undefined; notify: Notify;
 }) {
   const hour = now?.getHours() ?? 9;
   const greeting = hour < 5 || hour >= 18 ? "Bonsoir" : "Bonjour";
+  const t = useTasks(userId, owner, ready);
   return (
     <>
       <div className="fd-hello bd-hello">
         <div>
+          {identity?.group && <p className="fd-id-group">{identity.group}</p>}
           <h1>{greeting}{first ? ", " + first : ""}.</h1>
-          <p suppressHydrationWarning>{now ? now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "\u00a0"}</p>
+          <p className="bd-phrase">{now ? phraseDuJour(now) : "\u00a0"}</p>
         </div>
-        {ready && <WeatherChip identity={identity} />}
-        {identity && (identity.name || identity.group) && (
-          <div className="fd-id">
-            {identity.name && <p className="fd-id-who"><b>{identity.name}</b>{identity.role && <span> · {identity.role}</span>}</p>}
-            {identity.group && <p className="fd-id-group">{identity.group}</p>}
-          </div>
-        )}
+        {ready && <Lieu identity={identity} now={now} />}
+      </div>
+      <div className={"bd-now" + (owner ? "" : " solo")}>
+        {owner && <Notifs notify={notify} />}
+        <Priorites t={t} />
       </div>
       <div className={"bd-top" + (owner ? "" : " solo")}>
         {owner && <JournalCard report={report} />}
         <Signals />
       </div>
-      <Tasks userId={userId} owner={owner} ready={ready} />
+      <Tasks owner={owner} t={t} />
       {owner && <Mails inbox={inbox} />}
     </>
   );
 }
 
-function WeatherChip({ identity }: { identity: Identity }) {
+type Ville = { city: string; lat: number; lon: number };
+const position = () => new Promise<{ lat: number; lon: number } | null>((ok) => {
+  if (!navigator.geolocation) return ok(null);
+  navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(null), { timeout: 10_000, maximumAge: 15 * 60_000 });
+});
+// Nom de la commune : service public français, puis un service mondial hors de France.
+async function communeDe(lat: number, lon: number): Promise<string> {
+  const la = lat.toFixed(3), lo = lon.toFixed(3);
+  try { const j = await (await fetch(`https://geo.api.gouv.fr/communes?lat=${la}&lon=${lo}&fields=nom`)).json(); if (j[0]?.nom) return j[0].nom; } catch { /* suite */ }
+  try { const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=fr`)).json(); if (j.city || j.locality) return j.city || j.locality; } catch { /* suite */ }
+  return "Ma position";
+}
+const memo = (k: string, v?: unknown) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage bloqué */ } return null; };
+
+// Date, ville et température de l'endroit où se trouve la personne. Une ville choisie à la main reste prioritaire.
+function Lieu({ identity, now }: { identity: Identity; now: Date | null }) {
   const [wx, setWx] = useState<Weather | null>(null);
   const [edit, setEdit] = useState(false);
   const [err, setErr] = useState("");
-  const load = useCallback(async (city: string, lat: number, lon: number) => {
+  const load = useCallback(async (v: Ville) => {
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${v.lat.toFixed(3)}&longitude=${v.lon.toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
       const j = await r.json();
-      setWx({ city, temp: j.current.temperature_2m, code: j.current.weather_code, max: j.daily.temperature_2m_max[0], min: j.daily.temperature_2m_min[0] });
-    } catch { setWx(null); }
+      setWx({ city: v.city, temp: j.current.temperature_2m, code: j.current.weather_code, max: j.daily.temperature_2m_max[0], min: j.daily.temperature_2m_min[0] });
+    } catch { setWx((w) => w); }
   }, []);
+  const localiser = useCallback(async () => {
+    const p = await position();
+    if (!p) return false;
+    const v = { city: await communeDe(p.lat, p.lon), ...p };
+    memo("famal_position", v); await load(v);
+    return true;
+  }, [load]);
   useEffect(() => {
-    let c: { city: string; lat: number; lon: number } | null = null;
-    try { c = JSON.parse(localStorage.getItem("famal_city") || "null"); } catch { /* rien */ }
-    if (!c) c = identity?.lat && identity?.lon ? { city: identity.city || "Paris", lat: identity.lat, lon: identity.lon } : { city: "Paris", lat: 48.8566, lon: 2.3522 };
-    load(c.city, c.lat, c.lon);
-  }, [identity, load]);
+    const choisie = memo("famal_ville") as Ville | null;
+    if (choisie) { load(choisie); return; }
+    // En attendant la position : la dernière connue, sinon la ville du compte.
+    const repli = (memo("famal_position") || memo("famal_city")) as Ville | null;
+    load(repli || (identity?.lat && identity?.lon ? { city: identity.city || "Paris", lat: identity.lat, lon: identity.lon } : { city: "Paris", lat: 48.8566, lon: 2.3522 })).then(localiser);
+  }, [identity, load, localiser]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -75,23 +101,29 @@ function WeatherChip({ identity }: { identity: Identity }) {
       const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=fr`)).json();
       const g = j.results?.[0];
       if (!g) return setErr("Ville introuvable.");
-      try { localStorage.setItem("famal_city", JSON.stringify({ city: g.name, lat: g.latitude, lon: g.longitude })); } catch { /* bloqué */ }
-      setErr(""); setEdit(false); load(g.name, g.latitude, g.longitude);
+      const v = { city: g.name, lat: g.latitude, lon: g.longitude };
+      memo("famal_ville", v); setErr(""); setEdit(false); load(v);
     } catch { setErr("Météo injoignable, réessaie."); }
   }
+  async function ici() {
+    setErr("");
+    if (await localiser()) { memo("famal_ville", null); setEdit(false); }
+    else setErr("Position refusée ou introuvable. Autorise-la dans ton navigateur, à gauche de l'adresse du site.");
+  }
 
+  const jour = now?.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) || "";
   if (edit) return (
     <form className="bd-city" onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && setEdit(false)}>
-      <label className="f-label" htmlFor="ville">Ville pour la météo</label>
+      <label className="f-label" htmlFor="ville">Ville affichée</label>
       <div><input id="ville" name="ville" className="f-input" defaultValue={wx?.city} autoFocus maxLength={60} /><button className="f-btn f-ghost" type="submit">Changer</button></div>
+      <button type="button" className="f-link bd-ici" onClick={ici}>Utiliser ma position</button>
       {err && <p className="fl-msg err" role="alert">{err}</p>}
     </form>
   );
-  if (!wx) return null;
   return (
     <button type="button" className="fb-weather glass" onClick={() => setEdit(true)} title="Changer de ville">
-      <span className="fb-temp">{Math.round(wx.temp)}°</span>
-      <span><b>{wx.city}</b>{WMO[wx.code] || "Météo"} · {Math.round(wx.min)}° / {Math.round(wx.max)}°</span>
+      {wx && <span className="fb-temp">{Math.round(wx.temp)}°</span>}
+      <span><b className="bd-jour">{jour}</b>{wx ? `${wx.city} · ${WMO[wx.code] || "Météo"} · ${Math.round(wx.min)}° / ${Math.round(wx.max)}°` : "Météo indisponible"}</span>
     </button>
   );
 }
@@ -177,7 +209,8 @@ async function loadJams(userId: string): Promise<Todo[] | null> {
   return all.filter((x) => !done.has(x.id)).sort((x, y) => (x.t || "99").localeCompare(y.t || "99")).map((x) => ({ id: x.id, label: x.label, when: hhmm(x.t), prio: x.prio }));
 }
 
-function Tasks({ userId, owner, ready }: { userId: string; owner: boolean; ready: boolean }) {
+type Taches = { jams: Todo[] | null | undefined; fonth: Todo[] | null | undefined; fonthUrl: string | null };
+function useTasks(userId: string, owner: boolean, ready: boolean): Taches {
   const [jams, setJams] = useState<Todo[] | null | undefined>(undefined);
   const [fonth, setFonth] = useState<Todo[] | null | undefined>(undefined);
   const [fonthUrl, setFonthUrl] = useState<string | null>(null);
@@ -200,6 +233,29 @@ function Tasks({ userId, owner, ready }: { userId: string; owner: boolean; ready
     document.addEventListener("visibilitychange", back);
     return () => { alive = false; document.removeEventListener("visibilitychange", back); };
   }, [userId, owner, ready]);
+  return { jams, fonth, fonthUrl };
+}
+
+// Trois priorités du jour : le retard d'abord, puis ce qui est marqué prioritaire, puis l'heure la plus proche.
+function Priorites({ t }: { t: Taches }) {
+  const loading = t.jams === undefined;
+  const list = [
+    ...(t.jams || []).map((x) => ({ ...x, src: "JamsPlans" })),
+    ...(t.fonth || []).filter((x) => x.late || x.prio || x.when === "Aujourd'hui").map((x) => ({ ...x, src: "FONTH" })),
+  ].map((x, i) => ({ x, i, r: x.late ? 0 : x.prio ? 1 : 2 })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 3).map((y) => y.x);
+  return (
+    <section className="fd-block bd-prio">
+      <div className="fd-head"><h2>{list.length > 1 ? `Tes ${list.length} priorités du jour` : "Ta priorité du jour"}</h2></div>
+      {loading ? <div className="sk" style={{ height: 120 }} /> : list.length === 0 ? (
+        <p className="fd-empty">{t.jams === null ? "Tâches momentanément indisponibles." : "Rien d'ouvert aujourd'hui."} <a className="f-link" href="/jamsplans">Ouvrir JamsPlans</a></p>
+      ) : (
+        <ol>{list.map((x) => <li key={x.src + x.id}><span><b>{x.label}</b><small className={x.late ? "late" : ""}>{x.late ? "En retard · " : ""}{x.when} · {x.src}</small></span></li>)}</ol>
+      )}
+    </section>
+  );
+}
+
+function Tasks({ owner, t: { jams, fonth, fonthUrl } }: { owner: boolean; t: Taches }) {
   const total = (jams?.length || 0) + (fonth?.length || 0);
   return (
     <section className="bd-tasks">

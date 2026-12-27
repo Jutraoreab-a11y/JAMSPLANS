@@ -1,11 +1,14 @@
 "use client";
 import Board, { type Box, type Identity } from "./Board";
 import Visual from "./Visual";
+import Apps, { type Saisie } from "./Apps";
+import Recherche from "./Recherche";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { api, BUILTIN, firstNameOf, hostOf, iconFor, monogram, sb, type App, type Slide } from "../../lib/faml-client";
+import { api, BUILTIN, firstNameOf, sb, type App, type Slide } from "../../lib/faml-client";
 import type { Report } from "../../lib/faml-report";
 
+type Over = Record<string, { name: string; url: string; cat: string | null; icon?: string | null; icon_fill?: boolean }>;
 type Pane = { key: "board" | "visual" | Slide; label: string };
 
 const LS_APPS = "faml_apps_v1";
@@ -27,15 +30,21 @@ export default function Dashboard({ user }: { user: User }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [editing, setEditing] = useState<Slide | null>(null);
   const [menu, setMenu] = useState(false);
-  const [toast, setToast] = useState("");
+  const [over, setOver] = useState<Over>({});
+  const [search, setSearch] = useState(false);
+  const [toast, setToast] = useState<{ t: string; undo?: () => void } | null>(null);
+  const minuteur = useRef(0);
   const track = useRef<HTMLDivElement>(null);
 
   const panes: Pane[] = useMemo(
-    () => [{ key: "board", label: "Board" }, { key: "visual", label: "Visual board" }, ...(owner ? [{ key: "business", label: "Business" } as Pane] : []), { key: "outils", label: "Connecté" }, { key: "upgrade", label: "Upgrade" }],
+    () => [{ key: "board", label: "Board" }, { key: "visual", label: "Visual board" }, ...(owner ? [{ key: "business", label: "Business" } as Pane] : []), { key: "outils", label: "Outils" }, { key: "upgrade", label: "Upgrade" }],
     [owner]
   );
 
-  const notify = useCallback((t: string) => { setToast(t); window.setTimeout(() => setToast(""), 2400); }, []);
+  const notify = useCallback((t: string, undo?: () => void) => {
+    window.clearTimeout(minuteur.current); setToast({ t, undo });
+    minuteur.current = window.setTimeout(() => setToast(null), undo ? 6000 : 2600);
+  }, []);
 
   // Horloge (une mise à jour par minute suffit).
   useEffect(() => {
@@ -47,7 +56,15 @@ export default function Dashboard({ user }: { user: User }) {
   // Données : rôle, mails, rapport, applications.
   useEffect(() => {
     let alive = true;
-    setHidden(readLS<string[]>(LS_HIDDEN, []));
+    // Applications d'origine retirées ou modifiées : gardées dans le compte. Un ancien choix resté dans ce navigateur y est repris une fois.
+    const local = readLS<string[]>(LS_HIDDEN, []);
+    setHidden(local);
+    api<{ prefs: { hidden?: string[]; over?: Over } }>("/api/faml/prefs").then((r) => {
+      if (!alive || !r.ok || !r.data) return;
+      setOver(r.data.prefs.over || {});
+      if (r.data.prefs.hidden) { setHidden(r.data.prefs.hidden); writeLS(LS_HIDDEN, r.data.prefs.hidden); }
+      else if (local.length) api("/api/faml/prefs", { method: "PUT", body: JSON.stringify({ key: "hidden", value: local }) });
+    });
     firstNameOf(user).then((n) => alive && setFirst(n));
     api<{ owner: boolean; identity: Identity }>("/api/faml/me").then((r) => {
       if (!alive) return;
@@ -97,7 +114,9 @@ export default function Dashboard({ user }: { user: User }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch((x) => !x); return; }
       const t = e.target as HTMLElement;
+      if (document.querySelector("dialog[open]")) return;
       if (/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
       if (e.key === "ArrowRight") go(active + 1);
       if (e.key === "ArrowLeft") go(active - 1);
@@ -107,38 +126,61 @@ export default function Dashboard({ user }: { user: User }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, go]);
 
-  const appsFor = (slide: Slide) => [
-    ...BUILTIN.filter((a) => a.slide === slide && (owner || !a.owner) && !hidden.includes(a.id)).map((a) => ({ ...a, builtin: true })),
+  const appsFor = (slide: Slide): App[] => [
+    ...BUILTIN.filter((a) => a.slide === slide && (owner || !a.owner) && !hidden.includes(a.id)).map((a) => {
+      const o = over[a.id];
+      if (!o) return { ...a, builtin: true };
+      const meme = o.url === a.url;
+      return { ...a, builtin: true, name: o.name, url: o.url, cat: o.cat, note: meme ? a.note : undefined, icon: o.icon !== undefined ? o.icon : a.icon, icon_fill: o.icon !== undefined ? o.icon_fill : a.icon_fill };
+    }),
     ...custom.filter((a) => a.slide === slide),
   ];
 
-  async function addApp(slide: Slide, name: string, url: string) {
-    const full = /^https?:\/\//i.test(url) || url.startsWith("/") ? url : "https://" + url;
-    if (dbApps) {
-      const r = await api<{ app: App; error?: string }>("/api/faml/apps", { method: "POST", body: JSON.stringify({ slide, name, url: full, pos: custom.length }) });
-      if (!r.ok || !r.data?.app) return notify(r.data?.error || "Ajout impossible, réessaie.");
-      setCustom((c) => [...c, r.data!.app]);
+  // Ajoute ou modifie un lien. Renvoie le texte de l'erreur, ou rien si c'est enregistré.
+  async function saveApp(slide: Slide, f: Saisie, a: App | null): Promise<string | null> {
+    if (a?.builtin) {
+      const change = f.url !== a.url;
+      const r = await api<{ value?: Over; error?: string }>("/api/faml/prefs", { method: "PUT", body: JSON.stringify({ key: "over", value: { id: a.id, ...f, icone: change } }) });
+      if (!r.ok || !r.data?.value) return r.data?.error || "Modification impossible, réessaie.";
+      setOver(r.data.value);
+    } else if (dbApps) {
+      const r = await api<{ app: App; error?: string }>("/api/faml/apps", { method: a ? "PATCH" : "POST", body: JSON.stringify({ id: a?.id, slide, ...f, pos: custom.length }) });
+      if (!r.ok || !r.data?.app) return r.data?.error || "Enregistrement impossible, réessaie.";
+      const app = r.data.app;
+      setCustom((c) => (a ? c.map((x) => (x.id === a.id ? app : x)) : [...c, app]));
     } else {
-      const next = [...custom, { id: "l-" + Date.now(), slide, name, url: full }];
+      const url = /^(https?:\/\/|\/|(apple)?notes:)/i.test(f.url) ? f.url : "https://" + f.url;
+      const next = a ? custom.map((x) => (x.id === a.id ? { ...x, ...f, url } : x)) : [...custom, { id: "l-" + Date.now(), slide, ...f, url }];
       setCustom(next); writeLS(LS_APPS, next);
     }
-    notify(name + " ajouté.");
+    notify(f.name + (a ? " enregistré." : " ajouté."));
+    return null;
+  }
+
+  async function saveHidden(next: string[], texte: string) {
+    const avant = hidden;
+    setHidden(next);
+    const r = await api("/api/faml/prefs", { method: "PUT", body: JSON.stringify({ key: "hidden", value: next }) });
+    if (!r.ok) { setHidden(avant); return notify("Enregistrement impossible, réessaie."); }
+    writeLS(LS_HIDDEN, next);
+    notify(texte);
   }
 
   async function removeApp(a: App) {
-    if (a.builtin) {
-      const next = [...hidden, a.id]; setHidden(next); writeLS(LS_HIDDEN, next);
-    } else if (dbApps && !a.id.startsWith("l-")) {
+    if (a.builtin) return saveHidden([...hidden, a.id], a.name + " retiré.");
+    if (dbApps && !a.id.startsWith("l-")) {
       const r = await api("/api/faml/apps?id=" + encodeURIComponent(a.id), { method: "DELETE" });
       if (!r.ok) return notify("Suppression impossible, réessaie.");
       setCustom((c) => c.filter((x) => x.id !== a.id));
     } else {
       const next = custom.filter((x) => x.id !== a.id); setCustom(next); writeLS(LS_APPS, next);
     }
-    notify(a.name + " retiré.");
+    notify(a.name + " retiré.", () => saveApp(a.slide, { name: a.name, url: a.url, cat: a.cat || "" }, null));
   }
 
-  function restoreBuiltins() { setHidden([]); writeLS(LS_HIDDEN, []); notify("Applications d'origine rétablies."); }
+  const retiresDe = (slide: Slide) => BUILTIN.filter((a) => a.slide === slide && (owner || !a.owner) && hidden.includes(a.id)).map((a) => a.id);
+  const toutes = [...(owner ? appsFor("business") : []), ...appsFor("outils"), ...appsFor("upgrade")];
+  const espaces = [...panes.map((p, i) => ({ label: p.label, go: () => go(i) })), ...(owner ? [{ label: "Journal", go: () => window.location.assign("/journal") }] : [])];
 
   return (
     <div className="fd">
@@ -157,6 +199,9 @@ export default function Dashboard({ user }: { user: User }) {
         </nav>
         <div className="fd-me">
           <span className="fd-clock" suppressHydrationWarning>{now ? now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+          <button type="button" className="f-icon-btn fd-find" aria-label="Recherche rapide" title="Recherche rapide (⌘K)" onClick={() => setSearch(true)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.500" /></svg>
+          </button>
           <button type="button" className="fd-avatar" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} title={user.email || ""}>
             {(first || user.email || "?").slice(0, 1).toUpperCase()}
           </button>
@@ -165,7 +210,6 @@ export default function Dashboard({ user }: { user: User }) {
               <p className="fd-menu-mail">{first && <b>{first}</b>}{user.email}</p>
               <a role="menuitem" href="/jamsplans">Ouvrir JamsPlans</a>
               {owner && <a role="menuitem" href="/journal">Lire le Journal</a>}
-              {hidden.length > 0 && <button role="menuitem" type="button" onClick={() => { restoreBuiltins(); setMenu(false); }}>Rétablir les applications d'origine</button>}
               <button role="menuitem" type="button" onClick={() => sb()?.auth.signOut().then(() => window.location.replace("/"))}>Se déconnecter</button>
             </div>
           )}
@@ -177,20 +221,22 @@ export default function Dashboard({ user }: { user: User }) {
           <section key={p.key} className="fd-pane" aria-label={p.label}>
             <div className="fd-inner">
               {p.key === "board" ? (
-                <Board userId={user.id} owner={owner} ready={ready} first={first} now={now} identity={ident} inbox={inbox} report={report} />
+                <Board userId={user.id} owner={owner} ready={ready} first={first} now={now} identity={ident} inbox={inbox} report={report} notify={notify} />
               ) : p.key === "visual" ? (
-                <Visual notify={notify} />
+                <Visual userId={user.id} notify={notify} />
               ) : (
-                  <AppSpace
-                    slide={p.key}
-                    owner={owner}
-                    ready={ready}
-                    apps={appsFor(p.key)}
-                    editing={editing === p.key}
-                    onEdit={() => setEditing(editing === p.key ? null : (p.key as Slide))}
-                    onAdd={(n, u) => addApp(p.key as Slide, n, u)}
-                    onRemove={removeApp}
-                  />
+                <Apps
+                  slide={p.key}
+                  owner={owner}
+                  ready={ready}
+                  apps={appsFor(p.key)}
+                  editing={editing === p.key}
+                  retires={retiresDe(p.key).length}
+                  onEdit={() => setEditing(editing === p.key ? null : (p.key as Slide))}
+                  onSave={(f, a) => saveApp(p.key as Slide, f, a)}
+                  onRemove={removeApp}
+                  onRestore={() => { const d = retiresDe(p.key as Slide); saveHidden(hidden.filter((x) => !d.includes(x)), "Liens d'origine remis."); }}
+                />
               )}
             </div>
           </section>
@@ -198,91 +244,8 @@ export default function Dashboard({ user }: { user: User }) {
       </div>
 
       <div className="fd-dots" aria-hidden>{panes.map((p, i) => <i key={p.key} className={i === active ? "on" : ""} />)}</div>
-      <div className={"f-toast" + (toast ? " show" : "")} role="status" aria-live="polite">{toast}</div>
+      <Recherche open={search} onClose={() => setSearch(false)} apps={toutes} espaces={espaces} />
+      <div className={"f-toast" + (toast ? " show" : "")} role="status" aria-live="polite">{toast?.t}{toast?.undo && <button type="button" onClick={() => { toast.undo!(); setToast(null); }}>Annuler</button>}</div>
     </div>
-  );
-}
-
-const SPACE_TEXT: Record<Slide, { title: string; sub: string; empty: string }> = {
-  business: { title: "Business", sub: "Tes sites et SaaS, un clic pour t'y retrouver.", empty: "Ajoute tes SaaS et boutiques : ils restent dans ton compte, jamais dans le code." },
-  outils: { title: "Connecté", sub: "Tes outils de travail, prêts à ouvrir.", empty: "Ajoute tes outils favoris." },
-  upgrade: { title: "Upgrade", sub: "Agenda, anglais, permis : ce qui te fait progresser.", empty: "Ajoute un module pour progresser." },
-};
-
-function AppSpace({ slide, owner, ready, apps, editing, onEdit, onAdd, onRemove }: {
-  slide: Slide; owner: boolean; ready: boolean; apps: App[]; editing: boolean; onEdit: () => void; onAdd: (name: string, url: string) => void; onRemove: (a: App) => void;
-}) {
-  const t = SPACE_TEXT[slide];
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [err, setErr] = useState("");
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const u = url.trim();
-    if (!name.trim()) return setErr("Donne un nom à l'application.");
-    if (!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(u) && !u.startsWith("/")) return setErr("Le lien doit ressembler à exemple.com.");
-    setErr(""); onAdd(name.trim(), u); setName(""); setUrl("");
-  }
-
-  return (
-    <>
-      <div className="fd-hello fd-space">
-        <div>
-          <h1>{t.title}</h1>
-          <p>{t.sub}</p>
-        </div>
-        <button type="button" className={"f-btn " + (editing ? "f-primary" : "f-ghost")} onClick={onEdit}>{editing ? "Terminé" : "Modifier"}</button>
-      </div>
-
-      {ready && apps.length === 0 && !editing && (
-        <div className="fd-block fd-start">
-          <h3>{slide === "outils" ? "Ton espace est vierge" : "Rien ici pour l'instant"}</h3>
-          <p>{slide === "outils" && !owner
-            ? "Pose les liens de tes outils : ta messagerie, tes IA, ta boutique, tes réseaux. Ils restent dans ton compte et s'ouvrent en un clic."
-            : t.empty}</p>
-          <button type="button" className="f-btn f-primary" onClick={onEdit}>Ajouter un lien</button>
-        </div>
-      )}
-
-      <ul className={"fd-apps" + (editing ? " editing" : "")}>
-        {apps.map((a) => {
-          const ic = iconFor(a.url, a.icon);
-          const internal = a.url.startsWith("/");
-          return (
-            <li key={a.id} className="fd-app">
-              <a href={a.url} target={internal ? undefined : "_blank"} rel="noreferrer" tabIndex={editing ? -1 : undefined} aria-disabled={editing || undefined} onClick={(e) => editing && e.preventDefault()}>
-                <span className={"fd-icon" + (ic ? "" : " mono") + (a.icon_fill ? " fill" : "")}>
-                  {ic ? <img src={ic} alt="" width={36} height={36} loading="lazy" onError={(e) => { (e.currentTarget.parentElement as HTMLElement).classList.replace("fill", "mono") || (e.currentTarget.parentElement as HTMLElement).classList.add("mono"); e.currentTarget.remove(); }} /> : null}
-                  <b aria-hidden>{a.mono || monogram(a.name)}</b>
-                </span>
-                <span className="fd-app-name">{a.name}</span>
-                {(a.note || hostOf(a.url)) && <span className="fd-app-host">{a.note || hostOf(a.url)}</span>}
-              </a>
-              {editing && <button type="button" className="fd-x" aria-label={"Retirer " + a.name} onClick={() => onRemove(a)}>×</button>}
-            </li>
-          );
-        })}
-      </ul>
-
-      {editing && (
-        <form className="fd-block fd-add" onSubmit={submit}>
-          <h3>Ajouter une application</h3>
-          <p>Un nom et un lien suffisent : l'icône du site s'affiche toute seule.</p>
-          <div className="fd-add-row">
-            <div>
-              <label className="f-label" htmlFor={"n-" + slide}>Nom</label>
-              <input id={"n-" + slide} className="f-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ma boutique" maxLength={40} />
-            </div>
-            <div>
-              <label className="f-label" htmlFor={"u-" + slide}>Lien</label>
-              <input id={"u-" + slide} className="f-input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="exemple.com" inputMode="url" />
-            </div>
-            <button className="f-btn f-primary" type="submit">Ajouter</button>
-          </div>
-          <p className="fl-msg err" role="alert">{err}</p>
-        </form>
-      )}
-    </>
   );
 }

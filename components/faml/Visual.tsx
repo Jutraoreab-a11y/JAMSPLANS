@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/faml-client";
+import Vision from "./Vision";
+import type { Notify } from "./Notifs";
 
 // Slide « Visual board » : l'image du compte, privée, montrée entière dans plusieurs formats.
 // Dans un format différent du sien, l'image reste entière et ses bords se prolongent en flou.
@@ -30,7 +32,23 @@ async function prepare(file: File): Promise<Img> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export default function Visual({ notify }: { notify: (t: string) => void }) {
+// Slide « Visual board » : deux vues, Vision (mots et objectifs) et Visualisation (image).
+export default function Visual({ userId, notify }: { userId: string; notify: Notify }) {
+  const [vue, setVue] = useState<"vision" | "image">("vision");
+  return (
+    <>
+      <div className="fd-hello fd-space">
+        <div><h1>Visual board</h1><p>Ce que tu vises, sous les yeux chaque jour.</p></div>
+        <div className="fd-nav" role="group" aria-label="Vue du Visual board">
+          {([["vision", "Vision"], ["image", "Visualisation"]] as const).map(([k, l]) => <button key={k} type="button" className={"fd-tab" + (vue === k ? " on" : "")} aria-pressed={vue === k} onClick={() => setVue(k)}>{l}</button>)}
+        </div>
+      </div>
+      {vue === "vision" ? <Vision userId={userId} notify={notify} /> : <Visualisation notify={notify} />}
+    </>
+  );
+}
+
+function Visualisation({ notify }: { notify: Notify }) {
   const [img, setImg] = useState<Img | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [format, setFormat] = useState<Format>("original");
@@ -104,10 +122,6 @@ export default function Visual({ notify }: { notify: (t: string) => void }) {
 
   return (
     <>
-      <div className="fd-hello fd-space">
-        <div><h1>Visual board</h1><p>Ce que tu vises, sous les yeux chaque jour.</p></div>
-        {img && <button type="button" className="f-btn f-primary" onClick={openFull}>Plein écran</button>}
-      </div>
       {picker}
       {img === undefined ? <div className="sk vb-sk" /> : !img ? (
         <button type="button" className={"vb-drop" + (drag ? " on" : "")} disabled={busy} onClick={() => input.current?.click()}
@@ -122,6 +136,7 @@ export default function Visual({ notify }: { notify: (t: string) => void }) {
               {FORMATS.map((x) => <button key={x.key} type="button" className={"fd-tab" + (x.key === format ? " on" : "")} aria-pressed={x.key === format} onClick={() => setFormat(x.key)}>{x.label}</button>)}
             </div>
             <div className="vb-act">
+              <button type="button" className="f-btn f-primary" onClick={openFull}>Plein écran</button>
               <button type="button" className="f-btn f-ghost" onClick={download}>Télécharger</button>
               <button type="button" className="f-btn f-ghost" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Enregistrement…" : "Remplacer"}</button>
               <button type="button" className="f-link vb-del" onClick={remove} onBlur={() => setConfirm(false)}>{confirm ? "Confirmer la suppression" : "Supprimer"}</button>
