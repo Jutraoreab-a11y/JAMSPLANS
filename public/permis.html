@@ -2,12 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Permis · FAMAL</title>
 <link rel="icon" href="/icons/volant.svg" type="image/svg+xml">
-<meta name="theme-color" content="#07090d">
+<meta name="theme-color" content="#070b14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/modules.css">
 <script>
 /* Accès réservé aux personnes connectées : le compte (Supabase) est partagé par tous les modules.
    Sans session enregistrée dans ce navigateur, on revient à « FAMAL » pour se connecter. */
@@ -47,132 +49,64 @@ window.famalFirstName = function(){
 document.addEventListener("DOMContentLoaded", function(){
   var n = window.famalFirstName();
   var h = document.getElementById("helloTitle");
-  if (h) h.textContent = n ? "Bonjour ma chérie " + n + " 💖" : "Bonjour ma chérie 💖";
+  if (h) h.textContent = n ? "Ton permis, " + n : "Ton permis";
 });
 </script>
 <style>
-  :root { color-scheme:dark; --bg:#07090D; --card:rgba(255,255,255,.045); --ink:#EAEEF5; --muted:#A7AEBD; --accent:#EAEEF5; --ok:#6FD6A2; --ko:#FF8F8F; --line:rgba(255,255,255,.1); --soft:rgba(255,255,255,.06); --lav:rgba(180,167,245,.12); }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; color:#be185d; }
-  h3 { margin: 18px 0 8px; color:#9d174d; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
-  .hello { background: linear-gradient(135deg, #f9a8d4, #d8b4fe); color:#fff; border-radius:16px; padding:18px 20px; margin-bottom:18px; box-shadow: 0 6px 16px rgba(236,72,153,.25); }
-  .hello h2 { margin:0 0 6px; font-size:1.3rem; }
-  .hello p { margin:0; }
-  .hello .sign { text-align:right; font-style:italic; margin-top:8px; font-weight:600; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 14px rgba(236,72,153,.08); }
-  .btn { background: var(--accent); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-size:1rem; cursor:pointer; margin:4px 4px 4px 0; box-shadow: 0 3px 8px rgba(236,72,153,.3); }
-  .btn.alt { background: var(--lav); color:#7e22ce; box-shadow:none; }
-  .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .themes { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 14px; }
-  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; border:2px solid transparent; cursor:pointer; font-size:.95rem; user-select:none; }
-  .chip input { margin:0; }
-  select { padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; }
-  .theme-badge { display:inline-block; font-size:.85rem; font-weight:600; padding:2px 10px; border-radius:999px; margin-right:8px; vertical-align:middle; white-space:nowrap; }
-  .question { font-size:1.15rem; font-weight:600; line-height:1.4; margin: 0 0 14px; }
-  .option { display:block; width:100%; text-align:left; background:#fff; border:2px solid var(--line); border-radius:12px; padding:12px 14px; margin:8px 0; font-size:1rem; color:var(--ink); cursor:pointer; }
-  .option:hover:not(:disabled) { border-color:#f472b6; background: var(--soft); }
-  .option:disabled { cursor:default; }
-  .option.good { border-color: var(--ok); background:#d1fae5; }
-  .option.bad { border-color: var(--ko); background:#ffe4e6; }
-  .feedback { margin-top:14px; padding:12px 14px; border-radius:12px; background: var(--lav); }
-  .feedback.ok { background:#d1fae5; }
-  .feedback.ko { background:#ffe4e6; }
-  .encourage { margin-top:6px; font-style:italic; }
-  .progress { height:8px; background:var(--soft); border-radius:999px; overflow:hidden; margin-bottom:14px; }
-  .progress > div { height:100%; background: linear-gradient(90deg, #f472b6, #c084fc); width:0; transition: width .2s; }
-  .score-big { font-size:2.4rem; font-weight:700; color:#be185d; }
-  table { width:100%; border-collapse: collapse; font-size:.95rem; }
-  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align: top; }
-  th { color:#9d174d; }
-  .tag-ok { color:var(--ok); font-weight:600; }
-  .tag-ko { color:var(--ko); font-weight:600; }
-  .back-espace { display:inline-block; margin:0 0 14px; color:#be185d; text-decoration:none; font-weight:600; font-size:.95rem; }
-  .back-espace:hover { text-decoration:underline; }
-  td, th { overflow-wrap:anywhere; }
-  @media (max-width:640px) {
-    main { padding:18px 12px 48px; }
-    .card { padding:16px 14px; }
-    table.stack thead { display:none; }
-    table.stack, table.stack tbody, table.stack tr, table.stack td { display:block; width:100%; }
-    table.stack tr { border:1px solid var(--line); border-radius:12px; padding:8px 12px; margin-bottom:10px; }
-    table.stack td { border:0; padding:3px 0; }
-    table.stack td[data-label]::before { content:attr(data-label) " : "; font-weight:600; color:#9d174d; }
-  }
-  .hidden { display:none; }
-  .qicon { text-align:center; margin: 4px 0 12px; }
-  .qicon svg { width: 150px; height: auto; color: #be185d; background:#fdf2f8; border-radius:14px; padding:8px; }
-
-  /* ---------- DA « Nuit de verre » (FAMAL) ---------- */
-  html { background:#07090D; }
-  body { font-family:Inter, system-ui, sans-serif !important; -webkit-font-smoothing:antialiased; background:
-    radial-gradient(900px 600px at 0% -10%, rgba(143,220,234,.09), transparent 60%),
-    radial-gradient(800px 700px at 110% 110%, rgba(180,167,245,.08), transparent 60%), #07090D !important; background-attachment:fixed !important; }
-  h1, .hello h2 { font-family:"Source Serif 4", Georgia, serif; font-weight:600; letter-spacing:-.01em; }
-  h1, .score-big, .back-espace { color:#EAEEF5 !important; }
-  h3, th, table.stack td[data-label]::before { color:#8FDCEA !important; }
-  .back-espace { color:#A7AEBD !important; }
-  .hello { background:linear-gradient(160deg, rgba(180,167,245,.16), rgba(143,220,234,.08)) !important; border:1px solid rgba(255,255,255,.12); color:#EAEEF5 !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important; border-radius:24px !important; }
-  .card { -webkit-backdrop-filter:saturate(150%) blur(22px); backdrop-filter:saturate(150%) blur(22px); box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px -28px rgba(0,0,0,.85) !important; border-radius:24px !important; }
-  .btn { color:#07090D !important; border-radius:999px !important; font-weight:600; box-shadow:none !important; transition:opacity .18s cubic-bezier(.22,1,.36,1); }
-  .btn.alt { background:rgba(255,255,255,.04) !important; color:#EAEEF5 !important; border:1px solid rgba(255,255,255,.16) !important; }
-  select { background:#10131A !important; color:#EAEEF5; border-radius:999px !important; }
-  .option { background:rgba(255,255,255,.03) !important; border:1px solid rgba(255,255,255,.1) !important; border-radius:14px !important; transition:background-color .18s cubic-bezier(.22,1,.36,1), border-color .18s cubic-bezier(.22,1,.36,1); }
-  .option:hover:not(:disabled) { border-color:rgba(143,220,234,.5) !important; background:rgba(255,255,255,.07) !important; }
-  .option.good, .feedback.ok { border-color:#6FD6A2 !important; background:rgba(111,214,162,.12) !important; }
-  .option.bad, .feedback.ko { border-color:#FF8F8F !important; background:rgba(255,143,143,.12) !important; }
-  .progress > div { background:#8FDCEA !important; }
-  .qicon svg { color:#8FDCEA !important; background:rgba(255,255,255,.04) !important; border:1px solid rgba(255,255,255,.1); }
-  ::selection { background:rgba(143,220,234,.3); }
-  :focus-visible { outline:2px solid #8FDCEA; outline-offset:2px; }
-  @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+:root{--h:#ffb454; --h2:#ff8b7a;}
+main{max-width:1040px; margin:0 auto; padding:24px 24px 48px;} #quiz,#result{max-width:720px; margin:0 auto;}
+.salut{margin:32px 0 24px;} .salut h1{font-size:clamp(32px,6vw,48px); font-weight:800;} .en-quiz .haut,.en-quiz .salut{display:none;}
+#home{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:start;} #home .card{margin:0;} #home h2{font-size:22px;}
+.chiffre{font:800 56px/1 var(--titre); letter-spacing:-.04em;} .chiffre small{font:500 16px/1.4 'Inter',sans-serif; letter-spacing:0;} #progress .progress{margin-top:12px;} #progress p{font-size:14px; color:var(--muted);}
+.lab{display:block; margin:24px 0 8px; font-size:14px; font-weight:600; color:var(--muted);}
+.themes{display:grid; gap:8px;} .chip{display:flex; align-items:center; gap:12px; min-height:48px; padding:8px 16px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.06); cursor:pointer; font-weight:500;} .chip small{margin-left:auto;}
+.chip:has(:checked){border-color:color-mix(in srgb,var(--c) 60%,transparent); background:color-mix(in srgb,var(--c) 18%,transparent);}
+.chip input{appearance:none; -webkit-appearance:none; width:22px; height:22px; margin:0; border:1.5px solid rgba(255,255,255,.4); border-radius:7px;} .chip input:checked{border-color:var(--c); background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2306121d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.500 8.500l3 3 6-7'/%3E%3C/svg%3E") center/16px no-repeat;}
+.nb{display:flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:999px; background:rgba(0,0,0,.25);} .nb button{flex:1; min-height:44px; border:0; border-radius:999px; background:none; color:var(--muted); font-weight:600;} .nb button:hover{color:var(--ink);} .nb button[aria-pressed=true]{background:var(--h); color:var(--sur);}
+#startBtn{width:100%; min-height:60px; margin-top:24px; font-size:18px;}
+.badge{display:inline-block; padding:4px 12px; border-radius:999px; background:color-mix(in srgb,var(--c) 22%,transparent); color:var(--c); font-size:13px; font-weight:600;}
+.tete{display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:16px; align-items:center; margin-bottom:24px;} .fermer{display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:rgba(255,255,255,.06);} .fermer:hover{background:rgba(255,255,255,.15);} .fermer svg{width:20px; height:20px;}
+#counter{font-size:14px; font-weight:600; font-variant-numeric:tabular-nums;}
+.qicon svg{display:block; width:128px; margin:0 auto 16px; color:var(--h);} .question{margin:12px 0 0; font:700 clamp(21px,4.4vw,27px)/1.25 var(--titre); letter-spacing:-.015em;}
+#options{display:grid; gap:8px; margin-top:24px;} .option{width:100%; min-height:60px; padding:12px 20px; border:1px solid var(--line); border-radius:18px; background:rgba(255,255,255,.06); text-align:left; line-height:1.45; transition:background-color .18s var(--e),border-color .18s var(--e),transform .15s var(--e);}
+.option:hover:not(:disabled){border-color:color-mix(in srgb,var(--h) 60%,transparent); background:rgba(255,255,255,.11);} .option:active:not(:disabled){transform:scale(.985);} .option.good{border-color:var(--ok); background:rgba(61,220,151,.2);} .option.bad{border-color:var(--ko); background:rgba(255,138,128,.18);}
+.feedback{margin-top:16px; padding:16px; border-radius:18px;} .feedback.ok{background:rgba(61,220,151,.12);} .feedback.ok b{color:var(--ok);} .feedback.ko{background:rgba(255,138,128,.12);} .feedback.ko b{color:var(--ko);} .encourage{margin-top:8px; font-size:14px; color:var(--muted);}
+#nextBtn{width:100%; min-height:56px; margin-top:16px;} .score-big{margin-top:12px; font-size:56px; color:var(--h);}
+table{width:100%; border-collapse:collapse; font-size:14.5px;} th,td{padding:12px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; overflow-wrap:anywhere;} th{font-size:13px; color:var(--muted);} .tag-ok{color:var(--ok); font-weight:700;} .tag-ko{color:var(--ko); font-weight:700;}
+@media (max-width:820px){#home{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:640px){main{padding:16px 16px 48px;} .salut{margin:16px 0;} .card{padding:16px;} table.stack thead{display:none;} table.stack,table.stack tbody,table.stack tr,table.stack td{display:block; width:100%;} table.stack tr{margin-bottom:8px; padding:12px 16px; border-radius:16px; background:rgba(255,255,255,.06);} table.stack td{padding:4px 0; border:0;} table.stack td[data-label]::before{content:attr(data-label) " : "; color:var(--muted);}
+  .en-quiz main{padding-bottom:112px;} #nextBtn{position:fixed; left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); width:auto; box-shadow:0 0 0 24px rgba(7,11,20,.7);}}
 </style>
 </head>
 <body>
 <main>
-  <a href="/" class="back-espace">← FAMAL</a>
-  <div class="hello">
-    <h2 id="helloTitle">Bonjour ma chérie 💖</h2>
-    <p>Bonne chance pour ton permis !</p>
-  </div>
-  <h1>JAMAL PERMIS — Quiz épreuve pratique</h1>
-  <p class="sub">Choisis la bonne réponse parmi les propositions. Tu auras le corrigé après chaque question.</p>
+  <div class="haut"><a class="retour" href="/">FAMAL</a></div>
+  <div class="salut"><h1 id="helloTitle">Ton permis</h1><p class="sub">Questions de l'épreuve pratique, avec la correction après chaque réponse.</p></div>
 
   <!-- ÉCRAN ACCUEIL -->
-  <section id="home" class="card">
-    <details>
-      <summary style="cursor:pointer;font-weight:600;color:#8FDCEA;margin-bottom:8px">Choisir les thématiques à réviser</summary>
+  <section id="home">
+    <div class="card">
+      <h2>Nouvelle session</h2>
+      <span class="lab" id="nbL">Nombre de questions</span>
+      <div class="nb" role="group" aria-labelledby="nbL"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="20">20</button><button type="button" data-n="40">40</button></div>
+      <input type="hidden" id="count" value="10">
+      <span class="lab">Thèmes</span>
       <div id="themeChoices" class="themes"></div>
-    </details>
-    <div class="row">
-      <label>Nombre de questions :
-        <input type="number" id="count" min="1" max="200" value="10" style="width:90px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)">
-      </label>
+      <button class="btn" id="startBtn">Commencer</button>
     </div>
-    <p>
-      <button class="btn" id="startBtn">Commencer une session</button>
-      <button class="btn alt" id="resetBtn">Effacer l'historique</button>
-    </p>
-    <div id="progress" class="sub" style="margin-top:12px"></div>
-    <h3>Historique des sessions</h3>
-    <div id="history"></div>
+    <div>
+      <div class="card" id="progress"></div>
+      <div class="card" style="margin-top:16px"><h2>Mes sessions</h2><div id="history"></div><button class="lien" id="resetBtn">Effacer l'historique</button></div>
+    </div>
   </section>
 
   <!-- ÉCRAN QUIZ -->
   <section id="quiz" class="card hidden">
-    <div class="row" style="margin-bottom:10px">
-      <button class="btn alt" id="backQuizBtn">← Retour</button>
-    </div>
-    <div class="progress"><div id="bar"></div></div>
-    <div class="row" style="justify-content:space-between">
-      <span id="counter" class="sub"></span>
-      <span id="runScore" class="sub"></span>
-    </div>
+    <div class="tete"><button class="fermer" id="backQuizBtn" aria-label="Quitter la session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="progress"><div id="bar"></div></div><span id="counter"></span></div>
+    <span id="runScore" class="hidden"></span>
     <div id="qicon" class="qicon"></div>
-    <p class="question"><span id="themeBadge" class="theme-badge"></span><span id="question"></span></p>
+    <span id="themeBadge" class="badge"></span><p class="question" id="question"></p>
     <div id="options"></div>
     <div id="feedback" class="feedback hidden"></div>
     <button class="btn hidden" id="nextBtn">Question suivante</button>
@@ -361,35 +295,17 @@ const QUESTIONS_DEMO = [
 ];
 
 /* Couleurs par thématique (ajoute-en si tu ajoutes des thèmes) */
-const THEME_COLORS = {
-  "Vérification":      { bg: "rgba(180,167,245,.14)", fg: "#CFC6FA", border: "rgba(180,167,245,.4)" },
-  "Sécurité routière": { bg: "rgba(143,220,234,.14)", fg: "#B5E9F2", border: "rgba(143,220,234,.4)" },
-  "Premiers secours":  { bg: "rgba(111,214,162,.14)", fg: "#A6E8C6", border: "rgba(111,214,162,.4)" }
-};
-const FALLBACK_COLORS = [
-  { bg: "rgba(242,196,109,.14)", fg: "#F5D99E", border: "rgba(242,196,109,.4)" },
-  { bg: "rgba(143,182,245,.14)", fg: "#BCD3F8", border: "rgba(143,182,245,.4)" }
-];
+const THEME_COLORS = { "Vérification": "#ffb454", "Sécurité routière": "#5cc8ff", "Premiers secours": "#3ddc97" };
+const FALLBACK_COLORS = ["#ff8b7a", "#8caeff"];
 
 /* Messages d'encouragement */
-const ENCOURAGE_OK = [
-  "Bravo, continue comme ça 💖",
-  "Tu gères, ma belle ✨",
-  "Excellent, tu progresses !",
-  "Trop forte 👑",
-  "Tu es sur la bonne voie 🌸"
-];
-const ENCOURAGE_KO = [
-  "Pas grave, on apprend de ses erreurs 💪",
-  "Retiens bien la bonne réponse, tu vas y arriver 🌷",
-  "Ce n'est qu'un petit raté, courage 💕",
-  "La prochaine sera la bonne 🎀"
-];
+const ENCOURAGE_OK = ["Continue comme ça.", "Tu gères.", "Excellent, tu progresses.", "Tu es sur la bonne voie."];
+const ENCOURAGE_KO = ["Retiens la bonne réponse, elle reviendra.", "On apprend de ses erreurs.", "La prochaine sera la bonne."];
 function endMessage(pct) {
-  if (pct >= 88) return "Magnifique ! Tu es prête pour l'examen 👑💖";
-  if (pct >= 70) return "Très bien, tu es sur la bonne voie. Continue comme ça ✨";
-  if (pct >= 50) return "Bon début ! Revois les points faibles et on refait une session 🌸";
-  return "Ne lâche rien, chaque session te rapproche du permis 💪💕";
+  if (pct >= 88) return "Magnifique, tu es au niveau de l'examen.";
+  if (pct >= 70) return "Très bien, tu es sur la bonne voie.";
+  if (pct >= 50) return "Bon début. Revois les points faibles et refais une session.";
+  return "Chaque session te rapproche du permis. Relis le corrigé, puis recommence.";
 }
 
 /* ===================================================================== */
@@ -398,7 +314,7 @@ const STORAGE_KEY = "quiz_permis_sessions_v3";
 let session = null; // { items:[{q, theme, correct, options, picked}], index }
 
 const $ = id => document.getElementById(id);
-const show = id => { ["home","quiz","result"].forEach(s => $(s).classList.add("hidden")); $(id).classList.remove("hidden"); };
+const show = id => { ["home","quiz","result"].forEach(s => $(s).classList.add("hidden")); $(id).classList.remove("hidden"); document.body.classList.toggle("en-quiz", id !== "home"); window.scrollTo(0, 0); };
 
 function themes() {
   return [...new Set(QUESTIONS.map(q => q.theme))];
@@ -409,10 +325,7 @@ function colorOf(theme) {
   const i = list.indexOf(theme);
   return FALLBACK_COLORS[i % FALLBACK_COLORS.length];
 }
-function badgeStyle(theme) {
-  const c = colorOf(theme);
-  return `background:${c.bg};color:${c.fg};border:2px solid ${c.border}`;
-}
+function badgeStyle(theme) { return `--c:${colorOf(theme)}`; }
 
 function loadHistory() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
@@ -438,7 +351,7 @@ function renderThemeChoices() {
   $("themeChoices").innerHTML = themes().map(t => {
     const c = colorOf(t);
     const n = QUESTIONS.filter(q => q.theme === t).length;
-    return `<label class="chip" style="background:${c.bg};color:${c.fg};border-color:${c.border}">
+    return `<label class="chip" style="--c:${c}">
       <input type="checkbox" class="theme-check" value="${escapeHtml(t)}" checked>
       ${escapeHtml(t)} <small>(${n})</small>
     </label>`;
@@ -475,7 +388,7 @@ function renderHistory() {
   if (!h.length) { $("history").innerHTML = "<p class='sub'>Aucune session pour l'instant.</p>"; return; }
   const rows = h.slice().reverse().map(s => {
     const per = Object.entries(s.themes || {}).map(([t, v]) =>
-      `<span class="theme-badge" style="${badgeStyle(t)}">${escapeHtml(t)} : ${v.score}/${v.total}</span>`
+      `<span class="badge" style="${badgeStyle(t)}">${escapeHtml(t)} : ${v.score}/${v.total}</span>`
     ).join(" ");
     return `<tr><td data-label="Date">${s.date}</td><td data-label="Score"><b>${s.score} / ${s.total}</b> (${Math.round(100 * s.score / s.total)} %)</td><td data-label="Par thématique">${per}</td></tr>`;
   }).join("");
@@ -509,13 +422,14 @@ function renderProgress() {
   const views = loadViews();
   const seen = pool.filter(q => (views[q.q] || 0) > 0).length;
   const all = pool.length > 0 && seen === pool.length;
-  $("progress").innerHTML = `<b>Questions déjà vues :</b> ${seen} / ${pool.length}` +
-    (all ? " 🎉 Tu as tout vu ! Le quiz reprend avec les questions les moins vues." : "");
+  const pct = pool.length ? Math.round(100 * seen / pool.length) : 0;
+  $("progress").innerHTML = `<div class="chiffre">${seen} <small>questions vues sur ${pool.length}</small></div><div class="progress"><div style="width:${pct}%"></div></div>` +
+    (all ? "<p>Tu as tout vu. Le quiz reprend avec les questions les moins vues.</p>" : "");
 }
 
 function startSession() {
   const chosen = selectedThemes();
-  if (!chosen.length) { alert("Coche au moins une thématique 💖"); return; }
+  if (!chosen.length) { alert("Choisis au moins un thème."); return; }
   const pool = QUESTIONS.map((q, i) => ({ q, i })).filter(x => chosen.includes(x.q.theme));
   // Le nombre de questions est celui choisi par la personne.
   // Si la banque est plus petite, les questions reviennent (on le signale).
@@ -613,7 +527,7 @@ function renderQuestion() {
   const { items, index } = session;
   const item = items[index];
   const score = items.slice(0, index).filter(it => it.picked === it.correct).length;
-  $("counter").textContent = `Question ${index + 1} / ${items.length}`;
+  $("counter").textContent = `${index + 1} / ${items.length}`;
   $("runScore").textContent = `Score : ${score} / ${index}`;
   $("bar").style.width = `${(index / items.length) * 100}%`;
   $("themeBadge").textContent = item.theme;
@@ -646,7 +560,7 @@ function choose(i) {
   const ok = choice === item.correct;
   const fb = $("feedback");
   fb.className = "feedback " + (ok ? "ok" : "ko");
-  fb.innerHTML = `<b>${ok ? "Bravo 💖 C'est juste !" : "Oups, ce n'est pas la bonne réponse."}</b><br>${escapeHtml(item.correct)}
+  fb.innerHTML = `<b>${ok ? "Juste" : "Pas la bonne réponse"}</b><br>${escapeHtml(item.correct)}
     <div class="encourage">${escapeHtml(pick(ok ? ENCOURAGE_OK : ENCOURAGE_KO))}</div>`;
   fb.classList.remove("hidden");
   $("nextBtn").classList.remove("hidden");
@@ -679,7 +593,7 @@ function finishSession() {
   $("finalMsg").textContent = endMessage(pct);
 
   $("themeScores").innerHTML = Object.entries(themeStats).map(([t, v]) =>
-    `<p><span class="theme-badge" style="${badgeStyle(t)}">${escapeHtml(t)}</span>
+    `<p><span class="badge" style="${badgeStyle(t)}">${escapeHtml(t)}</span>
      <b>${v.score} / ${v.total}</b> (${Math.round(100 * v.score / v.total)} %)</p>`
   ).join("");
 
@@ -687,7 +601,7 @@ function finishSession() {
     const ok = it.picked === it.correct;
     return `<tr>
       <td data-label="N°">${i + 1}</td>
-      <td><span class="theme-badge" style="${badgeStyle(it.theme)}">${escapeHtml(it.theme)}</span><br>${escapeHtml(it.q)}</td>
+      <td><span class="badge" style="${badgeStyle(it.theme)}">${escapeHtml(it.theme)}</span><br>${escapeHtml(it.q)}</td>
       <td data-label="Ta réponse">${escapeHtml(it.picked ?? "—")}</td>
       <td data-label="Bonne réponse">${escapeHtml(it.correct)}</td>
       <td data-label="Résultat" class="${ok ? "tag-ok" : "tag-ko"}">${ok ? "Juste" : "Faux"}</td>
@@ -703,7 +617,7 @@ function finishSession() {
 
 $("startBtn").onclick = startSession;
 $("againBtn").onclick = startSession;
-$("backBtn").onclick = () => { renderHistory(); show("home"); };
+$("backBtn").onclick = () => { renderHistory(); renderProgress(); show("home"); };
 /* Effacement en deux clics (les boîtes de confirmation peuvent être bloquées dans l'aperçu) */
 let resetArmed = false;
 $("resetBtn").onclick = () => {
@@ -720,11 +634,17 @@ $("resetBtn").onclick = () => {
 };
 $("nextBtn").onclick = nextQuestion;
 $("backQuizBtn").onclick = () => {
-  renderHistory(); show("home");
+  renderHistory(); renderProgress(); show("home");
 };
 
+const nbs = [...document.querySelectorAll(".nb button")];
+const choisirNb = n => { $("count").value = n; nbs.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.n === String(n)))); };
+nbs.forEach(b => { b.onclick = () => choisirNb(b.dataset.n); });
+choisirNb(10);
 renderThemeChoices();
+$("themeChoices").addEventListener("change", renderProgress);
 renderHistory();
+renderProgress();
 </script>
 </body>
 </html>

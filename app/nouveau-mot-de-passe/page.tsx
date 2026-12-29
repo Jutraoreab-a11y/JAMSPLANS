@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import "../hub.css";
+import "../faml.css";
 
 // Page ouverte par le lien du mail « Mot de passe oublié » :
 // nouveau mot de passe + confirmation, puis retour à FAMAL (connecté).
@@ -91,51 +91,48 @@ export default function NewPasswordPage() {
   }
 
   return (
-    <div className="hub">
-      <div className="wrap">
-        <div className="top">
-          <div className="brand"><img src="/faml-logo.jpg" width={30} height={30} alt="" style={{ mixBlendMode: "screen", borderRadius: 8 }} /> FAMAL</div>
-        </div>
-
-        <section className="login" style={{ margin: "40px auto" }}>
+    <div className="fl">
+      <div className="f-ambient" aria-hidden />
+      <div className="fl-wrap" style={{ width: "min(420px, 100%)", margin: "0 auto", padding: "15vh 16px 48px" }}>
+        <section className="glass" style={{ padding: 32, borderRadius: 28 }}>
           {status === "checking" && (
             <>
-              <h3>Un instant…</h3>
-              <p className="sub">Vérification de ton lien.</p>
+              <h2 style={{ font: "700 26px/1.2 var(--f-display)", margin: 0 }}>Un instant…</h2>
+              <p style={{ margin: "8px 0 24px", color: "var(--f-muted)" }}>Vérification de ton lien.</p>
             </>
           )}
 
           {status === "ready" && (
             <>
-              <h3>Nouveau mot de passe</h3>
-              <p className="sub">Choisis ton nouveau mot de passe, puis confirme-le.</p>
-              <form onSubmit={submit}>
-                <input type="password" placeholder="Nouveau mot de passe (6 caractères minimum)" autoComplete="new-password" required minLength={6} value={p1} onChange={(e) => setP1(e.target.value)} autoFocus />
-                <input type="password" placeholder="Confirmer le mot de passe" autoComplete="new-password" required minLength={6} value={p2} onChange={(e) => setP2(e.target.value)} />
-                <p className="err" role="alert">{error}</p>
-                <button className="go" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le mot de passe"}</button>
+              <h2 style={{ font: "700 26px/1.2 var(--f-display)", margin: 0 }}>Nouveau mot de passe</h2>
+              <p style={{ margin: "8px 0 24px", color: "var(--f-muted)" }}>Choisis ton nouveau mot de passe, puis confirme-le.</p>
+              <form style={{ display: "grid", gap: 12 }} onSubmit={submit}>
+                <input className="f-input" type="password" placeholder="Nouveau mot de passe (6 caractères minimum)" aria-label="Nouveau mot de passe (6 caractères minimum)" autoComplete="new-password" required minLength={6} value={p1} onChange={(e) => setP1(e.target.value)} autoFocus />
+                <input className="f-input" type="password" placeholder="Confirmer le mot de passe" aria-label="Confirmer le mot de passe" autoComplete="new-password" required minLength={6} value={p2} onChange={(e) => setP2(e.target.value)} />
+                <p className="fl-msg err" role="alert">{error}</p>
+                <button className="f-btn f-primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le mot de passe"}</button>
               </form>
             </>
           )}
 
           {status === "invalid" && (
             <>
-              <h3>Lien expiré ou déjà utilisé</h3>
-              <p className="sub">Reçois un nouveau lien : écris ton adresse mail, puis ouvre le mail tout de suite.</p>
-              <form onSubmit={resend}>
-                <input type="email" placeholder="Adresse mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                <p className="err" role="alert">{error}</p>
-                {sent && <p className="info">{sent}</p>}
-                <button className="go" type="submit" disabled={busy}>{busy ? "Envoi…" : "Recevoir un nouveau lien"}</button>
+              <h2 style={{ font: "700 26px/1.2 var(--f-display)", margin: 0 }}>Lien expiré ou déjà utilisé</h2>
+              <p style={{ margin: "8px 0 24px", color: "var(--f-muted)" }}>Reçois un nouveau lien : écris ton adresse mail, puis ouvre le mail tout de suite.</p>
+              <form style={{ display: "grid", gap: 12 }} onSubmit={resend}>
+                <input className="f-input" type="email" placeholder="Adresse mail" aria-label="Adresse mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <p className="fl-msg err" role="alert">{error}</p>
+                {sent && <p className="fl-msg">{sent}</p>}
+                <button className="f-btn f-primary" type="submit" disabled={busy}>{busy ? "Envoi…" : "Recevoir un nouveau lien"}</button>
               </form>
-              <p className="more"><a href="/">Retour à FAMAL</a></p>
+              <p style={{ margin: "16px 0 0" }}><a className="f-link" href="/">Retour à FAMAL</a></p>
             </>
           )}
 
           {status === "done" && (
             <>
-              <h3>Mot de passe mis à jour</h3>
-              <p className="sub">Tu es connecté. Ouverture de ton espace…</p>
+              <h2 style={{ font: "700 26px/1.2 var(--f-display)", margin: 0 }}>Mot de passe mis à jour</h2>
+              <p style={{ margin: "8px 0 24px", color: "var(--f-muted)" }}>Tu es connecté. Ouverture de ton espace…</p>
             </>
           )}
         </section>

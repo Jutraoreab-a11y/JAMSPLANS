@@ -32,6 +32,7 @@ export default function Dashboard({ user }: { user: User }) {
   const [menu, setMenu] = useState(false);
   const [over, setOver] = useState<Over>({});
   const [search, setSearch] = useState(false);
+  const [mails, setMails] = useState(true);
   const [toast, setToast] = useState<{ t: string; undo?: () => void } | null>(null);
   const minuteur = useRef(0);
   const track = useRef<HTMLDivElement>(null);
@@ -59,9 +60,9 @@ export default function Dashboard({ user }: { user: User }) {
     // Applications d'origine retirées ou modifiées : gardées dans le compte. Un ancien choix resté dans ce navigateur y est repris une fois.
     const local = readLS<string[]>(LS_HIDDEN, []);
     setHidden(local);
-    api<{ prefs: { hidden?: string[]; over?: Over } }>("/api/faml/prefs").then((r) => {
+    api<{ prefs: { hidden?: string[]; over?: Over; mails?: { notifs?: boolean } } }>("/api/faml/prefs").then((r) => {
       if (!alive || !r.ok || !r.data) return;
-      setOver(r.data.prefs.over || {});
+      setOver(r.data.prefs.over || {}); setMails(r.data.prefs.mails?.notifs !== false);
       if (r.data.prefs.hidden) { setHidden(r.data.prefs.hidden); writeLS(LS_HIDDEN, r.data.prefs.hidden); }
       else if (local.length) api("/api/faml/prefs", { method: "PUT", body: JSON.stringify({ key: "hidden", value: local }) });
     });
@@ -157,6 +158,13 @@ export default function Dashboard({ user }: { user: User }) {
     return null;
   }
 
+  async function basculerMails() {
+    const v = !mails; setMails(v);
+    const r = await api("/api/faml/prefs", { method: "PUT", body: JSON.stringify({ key: "mails", value: { notifs: v } }) });
+    if (!r.ok) { setMails(!v); return notify("Enregistrement impossible, réessaie."); }
+    notify(v ? "Tu recevras un mail à chaque nouveauté." : "Mails de notification coupés.");
+  }
+
   async function saveHidden(next: string[], texte: string) {
     const avant = hidden;
     setHidden(next);
@@ -183,7 +191,7 @@ export default function Dashboard({ user }: { user: User }) {
   const espaces = [...panes.map((p, i) => ({ label: p.label, go: () => go(i) })), ...(owner ? [{ label: "Journal", go: () => window.location.assign("/journal") }] : [])];
 
   return (
-    <div className="fd">
+    <div className={"fd s-" + (panes[active]?.key || "board")}>
       <div className="f-ambient" aria-hidden />
       <header className="fd-top">
         <a className="fd-brand" href="/" aria-label="FAMAL, accueil">
@@ -210,6 +218,7 @@ export default function Dashboard({ user }: { user: User }) {
               <p className="fd-menu-mail">{first && <b>{first}</b>}{user.email}</p>
               <a role="menuitem" href="/jamsplans">Ouvrir JamsPlans</a>
               {owner && <a role="menuitem" href="/journal">Lire le Journal</a>}
+              {owner && <button role="menuitemcheckbox" aria-checked={mails} type="button" className="fd-switch" onClick={basculerMails}>Mails de notification<i aria-hidden /></button>}
               <button role="menuitem" type="button" onClick={() => sb()?.auth.signOut().then(() => window.location.replace("/"))}>Se déconnecter</button>
             </div>
           )}

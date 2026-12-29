@@ -16,6 +16,42 @@ export function AppIcon({ a }: { a: App }) {
   );
 }
 
+// Une couleur par catégorie : on retrouve son carré d'un coup d'œil. Les catégories libres prennent une teinte stable.
+const TEINTES: Record<string, string> = { SaaS: "bleu", Marques: "ambre", Services: "vert", "Création": "corail", IA: "cobalt", Trading: "ambre", Vente: "vert", "Réseaux": "rose", Organisation: "bleu", Veille: "citron", Code: "acier" };
+const SUITE = ["corail", "cobalt", "vert", "rose", "citron", "ambre"];
+const teinte = (c: string) => TEINTES[c] || SUITE[[...c].reduce((n, x) => n + x.charCodeAt(0), 0) % SUITE.length];
+
+// Le lien d'une application. Notes a une adresse différente sur iPhone.
+function Lien({ a, panne, onClick, children }: { a: App; panne?: boolean; onClick?: () => void; children: React.ReactNode }) {
+  return <a href={a.url} title={a.name} aria-label={a.name + (panne ? ", hors ligne" : "")} target={/^https?:/.test(a.url) ? "_blank" : undefined} rel="noreferrer"
+    onClick={(e) => { onClick?.(); if (lienDe(a.url) !== a.url) { e.preventDefault(); window.location.href = lienDe(a.url); } }}>{children}</a>;
+}
+
+// Un carré par catégorie : les applications s'ouvrent en un clic, le reste est dans la dernière case.
+function Carre({ cat, apps, etats, etroit }: { cat: string; apps: App[]; etats: Record<string, Etat> | null; etroit: boolean }) {
+  const d = useRef<HTMLDialogElement>(null);
+  const grand = apps.length > 9;
+  const cases = etroit ? (grand ? 8 : 4) : grand ? 18 : 9;
+  const vus = apps.length > cases ? apps.slice(0, cases - 1) : apps, reste = apps.slice(vus.length);
+  const ko = (a: App) => !!etats?.[a.id] && !etats[a.id].ok;
+  return (
+    <section className={"ap-carre t-" + teinte(cat) + (grand ? " grand" : "")}>
+      <button type="button" className="ap-titre" onClick={() => d.current?.showModal()} aria-haspopup="dialog" aria-label={`Ouvrir ${cat}, ${apps.length} liens`}><h2>{cat}</h2><small>{apps.length}</small></button>
+      <ul>
+        {vus.map((a) => <li key={a.id} className={ko(a) ? "ko" : ""}><Lien a={a} panne={ko(a)}><AppIcon a={a} /><span>{a.name}</span></Lien></li>)}
+        {reste.length > 0 && <li><button type="button" className="ap-reste" onClick={() => d.current?.showModal()} aria-label={`Voir ${reste.length} de plus dans ${cat}`}><span className="ap-mini">{reste.slice(0, 4).map((a) => <AppIcon key={a.id} a={a} />)}</span><span>{reste.length} de plus</span></button></li>}
+      </ul>
+      <dialog ref={d} className={"ap-dossier t-" + teinte(cat)} aria-label={cat} onClick={(e) => e.target === e.currentTarget && d.current?.close()}>
+        <div className="ap-d">
+          <div className="fd-head"><h2>{cat}</h2><button type="button" className="f-icon-btn" aria-label="Fermer" onClick={() => d.current?.close()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+          <ul>{apps.map((a) => <li key={a.id} className={ko(a) ? "ko" : ""}><Lien a={a} panne={ko(a)} onClick={() => d.current?.close()}><AppIcon a={a} /><span>{a.name}</span><small>{ko(a) ? "Hors ligne" : a.note || hostOf(a.url)}</small></Lien></li>)}</ul>
+        </div>
+      </dialog>
+    </section>
+  );
+}
+
+const MODULES: Record<string, string> = { "b-jamsplans": "bleu", "b-langue": "corail", "b-duolingo": "vert", "b-permis": "ambre" };
 const pluriel = (n: number, un: string, pl = un + "s") => `${n} ${n > 1 ? pl : un}`;
 const PETIT: Record<string, string> = { SaaS: "SaaS", Marques: "marque", Services: "service" };
 const compter = (cat: string, n: number) => (PETIT[cat] ? `${n} ${PETIT[cat]}${n > 1 && cat !== "SaaS" ? "s" : ""}` : `${n} ${cat.toLowerCase()}`);
@@ -38,6 +74,8 @@ export default function Apps({ slide, owner, ready, apps, editing, retires, onEd
   const [busy, setBusy] = useState(false);
   const [etats, setEtats] = useState<Record<string, Etat> | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  const [etroit, setEtroit] = useState(false);
+  useEffect(() => { const m = window.matchMedia("(max-width:720px)"), f = () => setEtroit(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   const vide = { name: "", url: "", cat: CATS[slide][0] || "" };
 
   useEffect(() => { setCible(null); setF(vide); setErr(""); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,7 +146,9 @@ export default function Apps({ slide, owner, ready, apps, editing, retires, onEd
         </div>
       )}
 
-      <div className="ap-cats">
+      {!editing && slide !== "upgrade" && <div className={"ap-carres n" + Math.min(4, groupes.length + (groupes.some(([, l]) => l.length > 9) ? 1 : 0))}>{groupes.map(([c, l]) => <Carre key={c} cat={c} apps={l} etats={etats} etroit={etroit} />)}</div>}
+      {!editing && slide === "upgrade" && <ul className="ap-modules">{apps.map((a, i) => <li key={a.id} className={"t-" + (MODULES[a.id] || SUITE[i % SUITE.length])}><Lien a={a}><AppIcon a={a} /><span><b>{a.name}</b><small>{a.note || hostOf(a.url)}</small></span></Lien></li>)}</ul>}
+      {editing && <div className="ap-cats">
       {groupes.map(([c, l]) => (
         <section key={c || "tout"} className={"ap-cat" + (l.length > 4 || !c ? " large" : "")}>
           {c && <h2>{c}<small>{l.length}</small></h2>}
@@ -129,7 +169,7 @@ export default function Apps({ slide, owner, ready, apps, editing, retires, onEd
           </ul>
         </section>
       ))}
-      </div>
+      </div>}
     </>
   );
 }

@@ -17,12 +17,12 @@ const scheduler = () => {
   cron.schedule(
     '* * * * *',
     async () => {
-      const targetUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/send-reminders`;
+      const targetUrl = `http://127.0.0.1:${port}/api/send-reminders`;
 
       try {
         const response = await fetch(targetUrl, { method: 'GET' });
         const text = await response.text();
-        if (response.status !== 200 || JSON.parse(text || '{}').sent > 0) {
+        if (response.status !== 200 || JSON.parse(text || '{}').envoyes > 0) {
           console.log(`[scheduler] ${new Date().toISOString()} — status ${response.status} — ${text.slice(0, 500)}`);
         }
       } catch (error) {

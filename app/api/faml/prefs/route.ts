@@ -24,7 +24,10 @@ export async function PUT(req: Request) {
   const b = await req.json().catch(() => ({}));
   let value: unknown;
   if (b.key === "hidden" && Array.isArray(b.value)) value = [...new Set(b.value.filter(idOk))].slice(0, 100);
-  else if (b.key === "vision" && b.value) value = { vision: texte(b.value.vision, 3000), efforts: (Array.isArray(b.value.efforts) ? b.value.efforts : []).map((x: unknown) => texte(x, 300)).filter(Boolean).slice(0, 30) };
+  else if (b.key === "vision" && b.value) value = { vision: texte(b.value.vision, 12000), efforts: (Array.isArray(b.value.efforts) ? b.value.efforts : []).map((x: unknown) => texte(x, 300)).filter(Boolean).slice(0, 30) };
+  else if (b.key === "mails" && b.value) value = { notifs: b.value.notifs !== false };
+  // Avis donnés dans Vision : objectifs gardés malgré la suggestion, idées écartées.
+  else if (b.key === "avis" && b.value) { const l = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).map((y) => texte(y, 60)).filter(Boolean))].slice(-200); value = { gardes: l(b.value.gardes), ecartes: l(b.value.ecartes) }; }
   else if (b.key === "over" && b.value) {
     const { id, name, url, cat } = b.value;
     const u = cleanUrl(String(url || "")), n = texte(name, 40);

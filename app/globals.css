@@ -1,8 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Source+Serif+4:wght@400;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
 
 html,
 body {
-  background-color: #07090d;
+  background-color: #070b14;
   /* Empeche le pincer-zoomer et le double-tap-zoom involontaires pendant la
      manipulation (boutons, cases a cocher, listes) sur mobile. */
   touch-action: manipulation;
@@ -16,11 +16,11 @@ body {
 }
 
 ::selection {
-  background-color: #8fdcea;
-  color: #07090d;
+  background-color: #5cc8ff;
+  color: #070b14;
 }
 
 :focus-visible {
-  outline: 2px solid #8fdcea;
+  outline: 2px solid #5cc8ff;
   outline-offset: 2px;
 }

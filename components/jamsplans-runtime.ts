@@ -187,14 +187,14 @@ export function initJamsPlansApp() {
   // vert/orange/rouge, utilisées pour les badges du calendrier)
   // ---------------------------------------------------------
   const CATEGORY_COLORS = {
-    "Étude": "#3B5BDB",
-    "Travail": "#0E9394",
-    "Sport": "#B0559C",
-    "Langue": "#8E4EC6",
-    "Agenda": "#B5651D",
-    "Autre": "#6B6759",
+    "Étude": "#8caeff",
+    "Travail": "#4fd6d0",
+    "Sport": "#ff86ba",
+    "Langue": "#ff8b7a",
+    "Agenda": "#ffb454",
+    "Autre": "#a9bcd6",
   };
-  const CATEGORY_FALLBACK_PALETTE = ["#B5651D", "#4E7A51", "#2C6E8C", "#946B4D", "#5B6EA8"];
+  const CATEGORY_FALLBACK_PALETTE = ["#ffb454", "#8fd67a", "#5cc8ff", "#e0a985", "#a7b4f0"];
   function categoryColor(category){
     if (CATEGORY_COLORS[category]) return CATEGORY_COLORS[category];
     // Catégorie personnalisée -> couleur stable dérivée du nom
@@ -209,7 +209,7 @@ export function initJamsPlansApp() {
   // couleurs proches), chaque libellé distinct d'une même journée type
   // reçoit une couleur bien différenciée, dans l'ordre de première
   // apparition (par horaire de début) au sein de cette journée type.
-  const DAY_BLOCK_PALETTE = ["#3B5BDB", "#0E9394", "#B0559C", "#C2410C", "#4E7A51", "#2C6E8C", "#946B4D", "#7C3AED", "#B5651D", "#1D7A8C"];
+  const DAY_BLOCK_PALETTE = ["#8caeff", "#4fd6d0", "#ff86ba", "#ff9a6b", "#8fd67a", "#5cc8ff", "#e0a985", "#c8e66a", "#ffb454", "#3ddc97"];
   function buildDayBlockColorMap(blocks){
     const sorted = [...blocks].sort((a,b)=>timeToMinutes(a.start)-timeToMinutes(b.start));
     const map = {};
@@ -350,13 +350,13 @@ export function initJamsPlansApp() {
       : `${time.pct}% du temps écoulé${time.overdue ? " · échéance dépassée" : ` · ${time.daysLeft} j restants`}`;
     const timeBar = time ? `
       <div class="obj-progress">
-        <div class="obj-progress-track"><div class="obj-progress-fill" style="width:${time.pct}%; background:linear-gradient(90deg,#4C8FD6,#4CAF6D);"></div></div>
+        <div class="obj-progress-track"><div class="obj-progress-fill" style="width:${time.pct}%; background:linear-gradient(90deg,#5cc8ff,#3ddc97);"></div></div>
         <p class="obj-progress-text">${timeText}</p>
       </div>
     ` : "";
     const disciplineBar = `
       <div class="obj-progress">
-        <div class="obj-progress-track"><div class="obj-progress-fill" style="width:${disciplinePct}%; background:linear-gradient(90deg,#A48CE8,#4CAF6D);"></div></div>
+        <div class="obj-progress-track"><div class="obj-progress-fill" style="width:${disciplinePct}%; background:linear-gradient(90deg,#8caeff,#3ddc97);"></div></div>
         <p class="obj-progress-text">${disciplinePct}% de discipline</p>
       </div>
     `;
@@ -449,7 +449,14 @@ export function initJamsPlansApp() {
     const d = new Date(dateStr+"T00:00:00");
     return `${String(d.getDate()).padStart(2,"0")} ${MONTH_ABBR_FR[d.getMonth()]} ${d.getFullYear()}`;
   }
+  // Objectif « juste l'année » : il couvre l'année entière, sans date précise à choisir.
+  function yearOnly(o){
+    const y = (o.start_date || "").slice(0,4);
+    return y && o.start_date === y+"-01-01" && o.target_date === y+"-12-31" ? y : null;
+  }
   function formatDateRangeFr(start, end){
+    const y = yearOnly({ start_date: start, target_date: end });
+    if (y) return "En " + y;
     if (start && end) return `${formatDateFr(start)} → ${formatDateFr(end)}`;
     if (end) return `échéance ${formatDateFr(end)}`;
     if (start) return `depuis ${formatDateFr(start)}`;
@@ -700,16 +707,13 @@ export function initJamsPlansApp() {
   // (soleil, nuages, pluie...), indépendamment du conseil textuel ci-dessous
   // qui lui tient aussi compte de la température et du vent.
   function weatherIconForCode(code){
-    if (code >= 95) return "⛈️";
-    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄️";
-    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "🌧️";
-    if (code >= 51 && code <= 57) return "🌦️";
-    if (code === 45 || code === 48) return "🌫️";
-    if (code === 0) return "☀️";
-    if (code === 1) return "🌤️";
-    if (code === 2) return "⛅";
-    if (code === 3) return "☁️";
-    return "🌡️";
+    const nuage = '<path d="M7 17a4 4 0 0 1 .4-8 5.500 5.500 0 0 1 10.500 1.600A3.300 3.300 0 0 1 17.500 17z"/>';
+    const d = code === 0 || code === 1 ? '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>'
+      : code >= 95 ? nuage + '<path d="M12.500 14l-2 4h3l-2 4"/>'
+      : (code >= 71 && code <= 77) || code === 85 || code === 86 ? nuage + '<path d="M9 20.500v.1M12 21.500v.1M15 20.500v.1"/>'
+      : code >= 51 ? nuage + '<path d="M9 20l-.7 1.600M12.500 20l-.7 1.600M16 20l-.7 1.600"/>'
+      : nuage;
+    return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;">${d}</svg>`;
   }
 
   function weatherAdviceSentence(code, tempC, precipitationMm, windKmh){
@@ -860,11 +864,6 @@ export function initJamsPlansApp() {
     return logs;
   }
 
-  // URL fixe du scénario Make.com ("Rappel du soir - Envoi mail") : ce n'est
-  // plus un réglage éditable par l'utilisateur dans Profil (un seul scénario
-  // existe pour l'instant), donc elle est simplement codée en dur ici.
-  const JAMSPLANS_MAKE_WEBHOOK_URL = "https://hook.eu1.make.com/teu8k7bx0qxdrp92xpgi5v052dvbq89w";
-
   const state = {
     userId: null,
     profile: {
@@ -885,7 +884,7 @@ export function initJamsPlansApp() {
     dashboardRange: "week",
     dashboardYear: new Date().getFullYear(),
     dashboardMonth: new Date().getMonth(), // 0-11
-    reminder: { enabled: false, time: "20:00", timezone: "Europe/Paris", webhookUrl: JAMSPLANS_MAKE_WEBHOOK_URL, channelEmail: true, channelSms: false },
+    reminder: { enabled: false, time: "20:00", timezone: "Europe/Paris", channelEmail: true, channelSms: false },
     prayerCity: "",
     prayerEnabled: false,
     // Catégories créées par l'utilisateur (en plus des catégories de base).
@@ -1173,8 +1172,7 @@ export function initJamsPlansApp() {
     document.getElementById("obj-title").value = "";
     document.getElementById("obj-start-date").value = "";
     document.getElementById("obj-date").value = "";
-    document.getElementById("obj-no-end-date").checked = false;
-    document.getElementById("obj-date-wrap").style.display = "";
+    setPeriode("dates");
     document.getElementById("obj-hours").value = "10";
     document.getElementById("obj-minutes").value = "0";
     document.getElementById("obj-monthly").checked = false;
@@ -1182,7 +1180,7 @@ export function initJamsPlansApp() {
     catPickerOpen = false;
     renderCategoryPicker("Étude");
     setObjectiveNote("");
-    document.getElementById("obj-submit-btn").textContent = "+ Ajouter";
+    document.getElementById("obj-submit-btn").textContent = "Ajouter";
     document.getElementById("obj-cancel-edit-btn").style.display = "none";
   }
 
@@ -1193,12 +1191,29 @@ export function initJamsPlansApp() {
     document.getElementById("obj-hours-wrap").style.display = e.target.checked ? "none" : "";
   });
 
-  // "Tous les jours" : masque la date de fin (l'objectif devient permanent,
-  // sans échéance, jusqu'à ce qu'on clique sur "Arrêter" dans la liste).
-  document.getElementById("obj-no-end-date").addEventListener("change", e=>{
-    document.getElementById("obj-date-wrap").style.display = e.target.checked ? "none" : "";
-    if (e.target.checked) document.getElementById("obj-date").value = "";
-  });
+  // Période d'un objectif : deux dates, juste une année, ou tous les jours sans fin.
+  let objPeriode = "dates";
+  function setPeriode(p){
+    objPeriode = p;
+    document.querySelectorAll("#obj-periode button").forEach(b=>{
+      b.classList.toggle("active", b.dataset.p===p);
+      b.setAttribute("aria-pressed", String(b.dataset.p===p));
+    });
+    document.getElementById("obj-start-wrap").style.display = p==="annee" ? "none" : "";
+    document.getElementById("obj-date-wrap").style.display = p==="dates" ? "" : "none";
+    document.getElementById("obj-year-wrap").style.display = p==="annee" ? "" : "none";
+  }
+  (function(){
+    const y = new Date().getFullYear(), sel = document.getElementById("obj-year");
+    for (let i=0;i<=20;i++) sel.add(new Option(String(y+i), String(y+i)));
+    sel.value = String(new Date().getMonth()>9 ? y+1 : y);
+    document.querySelectorAll("#obj-periode button").forEach(b=>b.addEventListener("click", ()=>{
+      setPeriode(b.dataset.p);
+      // Un cap pour l'année n'impose pas d'heures par semaine : à remplir seulement si on veut.
+      if (b.dataset.p==="annee" && !editingObjectiveId){ document.getElementById("obj-hours").value = "0"; document.getElementById("obj-minutes").value = "0"; }
+    }));
+    setPeriode("dates");
+  })();
 
   function startEditingObjective(obj){
     editingObjectiveId = obj.id;
@@ -1208,8 +1223,13 @@ export function initJamsPlansApp() {
     setObjectiveNote(obj.description || "");
     document.getElementById("obj-start-date").value = obj.start_date || "";
     document.getElementById("obj-date").value = obj.target_date || "";
-    document.getElementById("obj-no-end-date").checked = !obj.target_date;
-    document.getElementById("obj-date-wrap").style.display = obj.target_date ? "" : "none";
+    const annee = yearOnly(obj);
+    if (annee){
+      const sel = document.getElementById("obj-year");
+      if (![...sel.options].some(o=>o.value===annee)) sel.add(new Option(annee, annee), 0);
+      sel.value = annee;
+    }
+    setPeriode(annee ? "annee" : obj.target_date ? "dates" : "jours");
     const objHM = hoursToHM(obj.weekly_hours_target);
     document.getElementById("obj-hours").value = objHM.h;
     document.getElementById("obj-minutes").value = objHM.m;
@@ -1233,9 +1253,9 @@ export function initJamsPlansApp() {
     if (!title) return;
     const category = document.getElementById("obj-category").value || "Autre";
     const note = document.getElementById("obj-note").value.trim();
-    const startDate = document.getElementById("obj-start-date").value;
-    const noEndDate = document.getElementById("obj-no-end-date").checked;
-    const date = noEndDate ? "" : document.getElementById("obj-date").value;
+    const anneeSeule = objPeriode==="annee" ? document.getElementById("obj-year").value : "";
+    const startDate = anneeSeule ? anneeSeule+"-01-01" : document.getElementById("obj-start-date").value;
+    const date = anneeSeule ? anneeSeule+"-12-31" : objPeriode==="jours" ? "" : document.getElementById("obj-date").value;
     const isMonthly = document.getElementById("obj-monthly").checked;
     const hours = isMonthly ? 0 : hmToHours(document.getElementById("obj-hours").value, document.getElementById("obj-minutes").value);
     const year = date ? new Date(date+"T00:00:00").getFullYear() : new Date().getFullYear();
@@ -1379,9 +1399,9 @@ export function initJamsPlansApp() {
     const newHistory = [...obj.history, { fromYear, toYear }];
     const shiftYear = (dateStr)=>{
       if (!dateStr) return dateStr;
-      const d = new Date(dateStr+"T00:00:00");
-      d.setFullYear(d.getFullYear() + 1);
-      return d.toISOString().slice(0,10);
+      // Calcul sur le texte : passer par une heure locale décalait la date d'un jour.
+      const an = Number(dateStr.slice(0,4)) + 1;
+      return dateStr.slice(5)==="02-29" ? an+"-02-28" : an+dateStr.slice(4);
     };
     const newTargetDate = shiftYear(obj.target_date);
     const newStartDate = shiftYear(obj.start_date);
@@ -1431,7 +1451,7 @@ export function initJamsPlansApp() {
     overlay.innerHTML = `
       <div class="modal-box">
         <h3 style="font-size:15px; margin-bottom:8px;">Objectif ${verb} : « ${escapeHtml(obj.title)} »</h3>
-        <p class="label">Voulez-vous poursuivre cet objectif à une nouvelle étape (nouveau niveau) ou sur une nouvelle période ?</p>
+        <p class="label">Veux-tu poursuivre cet objectif à une nouvelle étape (nouveau niveau) ou sur une nouvelle période ?</p>
         <div style="display:flex; gap:10px; margin-top:14px;">
           <button type="button" class="btn" id="continue-obj-yes">Oui</button>
           <button type="button" class="continue-btn" id="continue-obj-no">Non</button>
@@ -1561,7 +1581,7 @@ export function initJamsPlansApp() {
       document.getElementById("agenda-start-date").value = todayISO();
       document.getElementById("agenda-objective").value = "";
     }
-    document.getElementById("agenda-submit-btn").textContent = "+ Ajouter";
+    document.getElementById("agenda-submit-btn").textContent = "Ajouter";
     document.getElementById("agenda-cancel-edit-btn").style.display = "none";
   }
 
@@ -1615,7 +1635,7 @@ export function initJamsPlansApp() {
       planningStart = document.getElementById("agenda-planning-start").value;
       planningEnd = document.getElementById("agenda-planning-end").value;
       if (!planningStart || !planningEnd){
-        showToast("Renseignez un début et une fin de créneau pour l'ajouter à la Journée type.", "error");
+        showToast("Indique un début et une fin de créneau pour l'ajouter à la Journée type.", "error");
         return;
       }
       // Plus aucune limite de durée sur le créneau, et le chevauchement entre
@@ -1692,7 +1712,7 @@ export function initJamsPlansApp() {
     // visibles uniquement dans la Check-liste et le résumé du Profil.
     const visibleAgendaTasks = state.agendaTasks.filter(t=>!(t.label||"").startsWith(PRAYER_LABEL_PREFIX));
     if (visibleAgendaTasks.length === 0){
-      list.innerHTML = emptyStateHtml("Aucune tâche pour l'instant. Ajoutez-en une ci-dessus.");
+      list.innerHTML = emptyStateHtml("Aucune tâche pour l'instant. Ajoute-en une ci-dessus.");
       return;
     }
 
@@ -1744,7 +1764,7 @@ export function initJamsPlansApp() {
       onboardingBox.innerHTML = `
         <div class="onboarding-card">
           <h3>Bienvenue sur JamsPlans</h3>
-          <p>Créez votre premier objectif ci-dessous pour démarrer. Vous pourrez ensuite lui associer des routines dans "Planning".</p>
+          <p>Crée ton premier objectif ci-dessous pour démarrer. Tu pourras ensuite lui associer des routines dans "Planning".</p>
         </div>
       `;
       if (!onboardingFocusDone){
@@ -1760,7 +1780,7 @@ export function initJamsPlansApp() {
     const today = todayISO();
     const visibleObjectives = state.objectives.filter(objectiveMatchesSelectedYear);
     if (visibleObjectives.length === 0){
-      list.innerHTML = `<li class="empty-state" style="border:1px dashed var(--line); background:none;">${emptyStateIcon()}Aucun objectif pour ${state.selectedAppYear === "all" ? "l'instant" : "l'année " + state.selectedAppYear}. Ajoutez-en un ci-dessus.</li>`;
+      list.innerHTML = `<li class="empty-state" style="border:1px dashed var(--line); background:none;">${emptyStateIcon()}Aucun objectif pour ${state.selectedAppYear === "all" ? "l'instant" : "l'année " + state.selectedAppYear}. Ajoute-en un ci-dessus.</li>`;
     } else {
       visibleObjectives.forEach(obj=>{
         const li = document.createElement("li");
@@ -1786,7 +1806,7 @@ export function initJamsPlansApp() {
           <div style="display:flex; align-items:flex-start; justify-content:space-between; width:100%;">
             <div style="flex:1;">
               <div class="obj-title">${escapeHtml(obj.title)}<span class="cat-badge" style="background:${categoryColor(obj.category || "Autre")};">${escapeHtml(obj.category || "Autre")}</span>${obj.is_monthly ? '<span class="cat-badge" style="background:var(--violet-soft); color:var(--violet);">mensuel</span>' : ""}${isOngoing ? '<span class="cat-badge" style="background:var(--violet-soft); color:var(--violet);">tous les jours</span>' : ""}${obj.achieved ? '<span class="achieved-badge">atteint</span>' : ""}</div>
-              <div class="obj-meta">${obj.is_monthly ? "Objectif mensuel (coché le dernier jour du mois)" : `${formatHours(obj.weekly_hours_target)} / semaine`}${dateRangeText ? " · "+dateRangeText : ""}</div>
+              <div class="obj-meta">${obj.is_monthly ? "Objectif mensuel (coché le dernier jour du mois)" : (Number(obj.weekly_hours_target)>0 ? `${formatHours(obj.weekly_hours_target)} / semaine` : "")}${dateRangeText ? (obj.is_monthly || Number(obj.weekly_hours_target)>0 ? " · " : "")+dateRangeText : ""}</div>
               ${obj.description ? `<div class="obj-note">${escapeHtml(obj.description)}</div>` : ""}
               ${progressHtml}
               ${historyHtml}
@@ -1929,7 +1949,7 @@ export function initJamsPlansApp() {
     // Palette vive dédiée au Gantt (indépendante des couleurs de catégorie,
     // plus sobres) : chaque objectif prend une couleur différente pour que
     // la frise soit lisible et vivante d'un coup d'œil.
-    const GANTT_VIVID_PALETTE = ["#FF7A18", "#22C55E", "#FFC400", "#FF3D9A"];
+    const GANTT_VIVID_PALETTE = ["#ffb454", "#3ddc97", "#5cc8ff", "#ff86ba"];
 
     const rowsHtml = objectives.map((obj, i)=>{
       const isOngoing = !obj.target_date;
@@ -2047,7 +2067,7 @@ export function initJamsPlansApp() {
         li.innerHTML = `
           <div>
             <div class="obj-title">${escapeHtml(obj.title)}<span class="cat-badge" style="background:${categoryColor(obj.category || "Autre")};">${escapeHtml(obj.category || "Autre")}</span><span class="achieved-badge">atteint</span></div>
-            <div class="obj-meta">${obj.is_monthly ? "Objectif mensuel" : `${formatHours(obj.weekly_hours_target)} / semaine`}${dateRangeText ? " · "+dateRangeText : ""}</div>
+            <div class="obj-meta">${obj.is_monthly ? "Objectif mensuel" : (Number(obj.weekly_hours_target)>0 ? `${formatHours(obj.weekly_hours_target)} / semaine` : "")}${dateRangeText ? (obj.is_monthly || Number(obj.weekly_hours_target)>0 ? " · " : "")+dateRangeText : ""}</div>
             ${obj.is_monthly ? "" : objectiveProgressHtml(obj)}
           </div>
           <div style="display:flex; gap:12px;">
@@ -2152,7 +2172,7 @@ export function initJamsPlansApp() {
       return;
     }
     if (!objId){
-      wrap.innerHTML = '<p class="muted" style="font-size:14px;">Sélectionnez un objectif ci-dessus.</p>';
+      wrap.innerHTML = '<p class="muted" style="font-size:14px;">Choisis un objectif ci-dessus.</p>';
       return;
     }
 
@@ -2704,7 +2724,7 @@ export function initJamsPlansApp() {
     const pct = Math.min((occupiedMin/1440)*100, 100);
     wrap.innerHTML = `
       <div class="checkin-summary-bar-label"><span>Heures planifiées</span><span>${totalHours}h sur 24h · ${freeMin > 0 ? formatMinutes(freeMin) + " libres" : "plus de temps libre"}</span></div>
-      <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pct}%; background:linear-gradient(90deg,#4C8FD6,#4CAF6D);"></div></div>
+      <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pct}%; background:linear-gradient(90deg,#5cc8ff,#3ddc97);"></div></div>
     `;
   }
 
@@ -2842,7 +2862,7 @@ export function initJamsPlansApp() {
     document.getElementById("dt-label").value = "";
     document.getElementById("dt-secondary").checked = false;
     setDtObjectiveIds([]);
-    document.getElementById("dt-submit-btn").textContent = "+ Ajouter";
+    document.getElementById("dt-submit-btn").textContent = "Ajouter";
     document.getElementById("dt-cancel-edit-btn").style.display = "none";
     updateDtDuration();
   }
@@ -3164,7 +3184,7 @@ export function initJamsPlansApp() {
     const consultOpen = document.getElementById("day-consult-panel").style.display === "block";
     const checkinOpen = !templateOpen && !consultOpen;
     document.getElementById("checkin-summary").style.display = checkinOpen ? "block" : "none";
-    document.getElementById("checkin-list").style.display = checkinOpen ? "block" : "none";
+    document.getElementById("checkin-list").style.display = checkinOpen ? "" : "none";
 
     const setActive = (id, active)=>{
       const btn = document.getElementById(id);
@@ -3199,14 +3219,14 @@ export function initJamsPlansApp() {
       start = annualDateStr(document.getElementById("np-start-month").value, document.getElementById("np-start-day").value);
       end = annualDateStr(document.getElementById("np-end-month").value, document.getElementById("np-end-day").value);
       if (!start || !end){
-        showToast("Cette date n'existe pas (ex : 31 février). Vérifiez le jour et le mois.", "error");
+        showToast("Cette date n'existe pas (ex : 31 février). Vérifie le jour et le mois.", "error");
         return;
       }
     } else {
       start = document.getElementById("np-start").value || null;
       end = document.getElementById("np-end").value || null;
       if (!start || !end){
-        showToast("Renseignez une date de début et de fin pour la période.", "error");
+        showToast("Indique une date de début et de fin pour la période.", "error");
         return;
       }
       if (end < start){
@@ -3244,7 +3264,7 @@ export function initJamsPlansApp() {
     e.preventDefault();
     const activeTpl = getActiveTemplate();
     if (!activeTpl){
-      showToast("Sélectionnez ou créez d'abord une période avec « + Nouvelle période ».", "error");
+      showToast("Choisis ou crée d'abord une période avec « + Nouvelle période ».", "error");
       return;
     }
     const start = document.getElementById("dt-start").value;
@@ -3648,11 +3668,11 @@ export function initJamsPlansApp() {
       <div class="checkin-summary-bars">
         <div>
           <div class="checkin-summary-bar-label"><span>Tâches faites</span><span>${doneCount}/${items.length}</span></div>
-          <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pctTasks}%; background:linear-gradient(90deg,#4C8FD6,#4CAF6D);"></div></div>
+          <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pctTasks}%; background:linear-gradient(90deg,#5cc8ff,#3ddc97);"></div></div>
         </div>
         <div>
           <div class="checkin-summary-bar-label"><span>Heures réalisées</span><span>${formatHours(totalActual)} / ${formatHours(totalPlanned)}</span></div>
-          <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pctHours}%; background:linear-gradient(90deg,#A48CE8,#4CAF6D);"></div></div>
+          <div class="checkin-summary-track"><div class="checkin-summary-fill" style="width:${pctHours}%; background:linear-gradient(90deg,#8caeff,#3ddc97);"></div></div>
         </div>
       </div>
     `;
@@ -3719,7 +3739,7 @@ export function initJamsPlansApp() {
 
     if (items.length === 0){
       if (list.innerHTML === ""){
-        list.innerHTML = emptyStateHtml("Aucune tâche pour aujourd'hui. Ajoutez une routine dans « Target » ou une tâche dans « Agenda ».");
+        list.innerHTML = emptyStateHtml("Aucune tâche pour aujourd'hui. Ajoute une routine dans « Objectifs » ou une tâche dans « Agenda ».");
       }
       return;
     }
@@ -3731,8 +3751,8 @@ export function initJamsPlansApp() {
       const cat = item.objective_id ? categoryOfObjective(item.objective_id) : "Agenda";
       const isPrayer = (item.label||"").startsWith(PRAYER_LABEL_PREFIX);
       const prayerName = isPrayer ? item.label.slice(PRAYER_LABEL_PREFIX.length) : null;
-      // Pour une prière, on affiche l'heure juste devant le nom : "🕌 Fajr : 06:30".
-      const displayLabel = (isPrayer && item.planning_start) ? `${item.label} : ${item.planning_start}` : item.label;
+      // Pour une prière, l'heure suit le nom : « Fajr : 06:30 ».
+      const displayLabel = isPrayer ? (item.planning_start ? `${prayerName} : ${item.planning_start}` : prayerName) : item.label;
       const card = document.createElement("div");
       card.className = "card";
       card.style.marginBottom = "12px";
@@ -3918,7 +3938,7 @@ export function initJamsPlansApp() {
       const cell = document.createElement("div");
       cell.className = "cal-cell mono";
       cell.style.background = color ? PRAYER_CAL_COLOR_HEX[color] : "var(--empty)";
-      cell.style.color = color ? "#fff" : "var(--muted)";
+      cell.style.color = color ? "var(--sur)" : "var(--muted)";
       cell.title = dateStr;
       cell.textContent = day;
       grid.appendChild(cell);
@@ -4103,7 +4123,7 @@ export function initJamsPlansApp() {
       const cell = document.createElement("div");
       cell.className = "cal-cell mono";
       cell.style.background = logsForDay ? COLOR_HEX[worstColorForDate(logsForDay)] : COLOR_HEX.empty;
-      cell.style.color = logsForDay ? "#fff" : "var(--muted)";
+      cell.style.color = logsForDay ? "var(--sur)" : "var(--muted)";
       cell.title = date;
       cell.style.cursor = "pointer";
       cell.addEventListener("click", ()=>openDayDetailModal(date));
@@ -4139,7 +4159,7 @@ export function initJamsPlansApp() {
       const cell = document.createElement("div");
       cell.className = "cal-cell mono";
       cell.style.background = logsForDay ? COLOR_HEX[worstColorForDate(logsForDay)] : COLOR_HEX.empty;
-      cell.style.color = logsForDay ? "#fff" : "var(--muted)";
+      cell.style.color = logsForDay ? "var(--sur)" : "var(--muted)";
       cell.title = dateStr;
       cell.style.cursor = "pointer";
       cell.addEventListener("click", ()=>openDayDetailModal(dateStr));
@@ -4252,7 +4272,7 @@ export function initJamsPlansApp() {
           });
         });
         card.querySelector(".savebtn").addEventListener("click", async ()=>{
-          if (!current){ showToast("Choisissez d'abord un statut (Fait, Partiel ou Non fait).", "error"); return; }
+          if (!current){ showToast("Choisis d'abord un statut (Fait, Partiel ou Non fait).", "error"); return; }
           const actual = current === "not_done" ? 0 : (parseFloat(hoursInput.value) || 0);
           if (await saveLogForItem(dateStr, item, current, actual, real ? real.excused_reason : null)){
             showToast("Enregistré.", "success");
@@ -4336,8 +4356,8 @@ export function initJamsPlansApp() {
   // SALUTATION + PROFIL
   // =========================================================
   function renderGreeting(){
-    // Le prénom n'est plus affiché ici : on garde seulement « Hello ».
-    document.getElementById("greeting").textContent = "Hello";
+    // Le prénom n'est plus affiché ici : on garde un simple bonjour.
+    document.getElementById("greeting").textContent = new Date().getHours() < 18 ? "Bonjour" : "Bonsoir";
   }
 
   // Sélecteur d'année dans l'en-tête : chaque année a ses objectifs — on
@@ -4406,7 +4426,7 @@ export function initJamsPlansApp() {
     }
     msg.textContent = !enabledValue ? "Prières désactivées : elles ne s'affichent plus."
       : cityValue ? "Ville enregistrée, calcul des horaires du jour…"
-      : "Choisissez une ville pour activer les prières.";
+      : "Choisis une ville pour activer les prières.";
     msg.classList.add("success");
     weatherTipDate = null; // la ville a changé : on redemande la météo
     if (enabledValue && cityValue) { await syncPrayerTimesForToday(); renderWeatherTip(); }
@@ -4449,7 +4469,7 @@ export function initJamsPlansApp() {
         // Ré-authentification avec le mot de passe actuel avant de changer le mot de passe
         if (wantsPasswordChange){
           if (!currentPassword){
-            msg.textContent = "Renseignez votre mot de passe actuel pour le changer.";
+            msg.textContent = "Écris ton mot de passe actuel pour le changer.";
             msg.classList.add("error");
             return;
           }
@@ -4542,7 +4562,6 @@ export function initJamsPlansApp() {
     msg.classList.remove("error", "success");
     const enabled = document.getElementById("reminder-enabled").checked;
     const time = document.getElementById("reminder-time").value || "20:00";
-    const webhookUrl = JAMSPLANS_MAKE_WEBHOOK_URL;
     const timezone = document.getElementById("reminder-timezone").value;
 
     if (enabled && "Notification" in window && Notification.permission !== "granted"){
@@ -4556,7 +4575,6 @@ export function initJamsPlansApp() {
     state.reminder.enabled = enabled;
     state.reminder.time = time;
     state.reminder.timezone = timezone;
-    state.reminder.webhookUrl = webhookUrl;
     // Le SMS est momentanément retiré (pas de numéro Twilio disponible) :
     // le rappel part uniquement par mail tant que ce n'est pas réactivé.
     state.reminder.channelEmail = true;
@@ -4567,7 +4585,6 @@ export function initJamsPlansApp() {
       try {
         await db.upsertProfile(state.userId, {
           reminder_enabled: enabled, reminder_time: time, timezone,
-          reminder_webhook_url: webhookUrl || null,
           reminder_channel_email: true, reminder_channel_sms: false,
           // Colonne historique conservée pour compat ; plus utilisée pour l'envoi.
           reminder_channel: "email",
@@ -4577,7 +4594,7 @@ export function initJamsPlansApp() {
     }
 
     if (!msg.textContent){
-      msg.textContent = "Rappel enregistré (par mail, via Make.com).";
+      msg.textContent = "Rappel enregistré. Le mail part à l'heure choisie s'il reste des tâches à cocher.";
       msg.classList.add("success");
     }
   });
@@ -4585,28 +4602,16 @@ export function initJamsPlansApp() {
   document.getElementById("reminder-test")?.addEventListener("click", async ()=>{
     const msg = document.getElementById("reminder-message");
     msg.classList.remove("error", "success");
-    const webhookUrl = JAMSPLANS_MAKE_WEBHOOK_URL;
-
+    msg.textContent = "Envoi du mail d'essai…";
     try {
-      const res = await fetch(webhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: state.userId || "test",
-          firstName: state.profile.firstName || "",
-          email: state.profile.email || null,
-          phone: null,
-          channelEmail: true, channelSms: false,
-          remaining: 1,
-          message: "Ceci est un test de rappel JamsPlans.",
-          date: todayISO(),
-        }),
-      });
-      if (!res.ok) throw new Error("Réponse HTTP " + res.status);
-      msg.textContent = "Test envoyé au webhook Make.com — vérifie la réception par mail.";
+      const { data } = await supabaseClient.auth.getSession();
+      const res = await fetch("/api/faml/rappel", { method: "POST", headers: { authorization: "Bearer " + (data.session?.access_token || "") } });
+      const rep = await res.json().catch(()=>({}));
+      if (!res.ok) throw new Error(rep.error || "envoi impossible, réessaie.");
+      msg.textContent = "Mail d'essai envoyé : regarde ta boîte mail (et les indésirables).";
       msg.classList.add("success");
     } catch(err){
-      msg.textContent = "Échec de l'envoi du test : " + err.message;
+      msg.textContent = "Échec de l'essai : " + err.message;
       msg.classList.add("error");
     }
   });
@@ -4707,7 +4712,7 @@ export function initJamsPlansApp() {
         });
         if (error) throw error;
         if (!data.session){
-          msg.textContent = "Compte créé. Vérifiez votre boîte mail pour confirmer votre adresse, puis connectez-vous.";
+          msg.textContent = "Compte créé. Ouvre ta boîte mail pour confirmer ton adresse, puis connecte-toi.";
           msg.classList.add("success");
           return;
         }
@@ -4732,7 +4737,7 @@ export function initJamsPlansApp() {
     msg.classList.remove("error", "success");
     const email = emailField.value.trim();
     if (!email){
-      msg.textContent = "Renseignez votre adresse mail ci-dessus, puis cliquez de nouveau sur ce lien.";
+      msg.textContent = "Écris ton adresse mail ci-dessus, puis clique de nouveau sur ce lien.";
       msg.classList.add("error");
       emailField.focus();
       return;
@@ -4793,7 +4798,6 @@ export function initJamsPlansApp() {
         state.reminder.enabled = !!loaded.profile.reminder_enabled;
         state.reminder.time = (loaded.profile.reminder_time || "20:00").slice(0,5);
         state.reminder.timezone = loaded.profile.timezone || "Europe/Paris";
-        state.reminder.webhookUrl = loaded.profile.reminder_webhook_url || JAMSPLANS_MAKE_WEBHOOK_URL;
         // SMS retiré pour l'instant (pas de numéro Twilio) : uniquement mail.
         state.reminder.channelEmail = true;
         state.reminder.channelSms = false;
@@ -4849,8 +4853,8 @@ export function initJamsPlansApp() {
       document.getElementById("auth-screen").style.display = "flex";
       const msgEl = document.getElementById("auth-message");
       msgEl.textContent = /otp_expired/.test(INITIAL_HASH)
-        ? "Ce lien a expiré ou a déjà été utilisé. Cliquez sur « Mot de passe oublié ? » pour recevoir un nouveau mail, puis ouvrez-le tout de suite."
-        : "Ce lien n'est plus valable. Demandez-en un nouveau avec « Mot de passe oublié ? ».";
+        ? "Ce lien a expiré ou a déjà été utilisé. Clique sur « Mot de passe oublié ? » pour recevoir un nouveau mail, puis ouvre-le tout de suite."
+        : "Ce lien n'est plus valable. Demande un nouveau lien avec « Mot de passe oublié ? ».";
       msgEl.classList.add("error");
       try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch(_e){}
       return;
