@@ -1,5 +1,6 @@
 import { admin, json } from "../../../../lib/faml-server";
 import { envoyer } from "../../../../lib/faml-mail";
+import { releverSiBesoin } from "../../../../lib/faml-outlook";
 import { rafraichir } from "../../../../lib/faml-releve";
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ type Etat = { passage?: number; mail?: number; dits?: Record<string, string> };
 async function passer() {
   const db = admin();
   if (!db) return json({ error: "Base indisponible" }, 503);
+  await releverSiBesoin(db);
   const { data: proprios } = await db.from("faml_owner").select("user_id");
   let envoyes = 0;
   for (const { user_id } of proprios || []) {

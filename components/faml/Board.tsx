@@ -4,6 +4,7 @@ import { api, sb } from "../../lib/faml-client";
 import type { Report } from "../../lib/faml-report";
 import { phraseDuJour } from "../../lib/phrases";
 import Notifs from "./Notifs";
+import Outlook from "./Outlook";
 import type { Notify } from "./Notifs";
 
 // Slide « Board » : notifications, priorités, rapport du matin, or et Brent, tâches par source, boîtes mail.
@@ -22,8 +23,8 @@ const WMO: Record<number, string> = { 0: "Ciel clair", 1: "Peu nuageux", 2: "Éc
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const shortDay = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
-export default function Board({ userId, owner, ready, first, now, identity, inbox, report, notify }: {
-  userId: string; owner: boolean; ready: boolean; first: string; now: Date | null; identity: Identity; inbox: Box[] | null; report: Report | null | undefined; notify: Notify;
+export default function Board({ userId, owner, ready, first, now, identity, inbox, reloadInbox, report, notify }: {
+  userId: string; owner: boolean; ready: boolean; first: string; now: Date | null; identity: Identity; inbox: Box[] | null; reloadInbox: () => void; report: Report | null | undefined; notify: Notify;
 }) {
   const hour = now?.getHours() ?? 9;
   const greeting = hour < 5 || hour >= 18 ? "Bonsoir" : "Bonjour";
@@ -47,7 +48,7 @@ export default function Board({ userId, owner, ready, first, now, identity, inbo
         <Signals />
       </div>
       <Tasks owner={owner} t={t} />
-      {owner && <Mails inbox={inbox} />}
+      {owner && <Mails inbox={inbox} notify={notify} reload={reloadInbox} />}
     </>
   );
 }
@@ -299,12 +300,12 @@ function Source({ name, sub, href, list, empty, fail }: { name: string; sub: str
 // Logo du service d'après l'adresse de la boîte.
 const mailLogo = (url: string) => (/outlook|office|live\.com|hotmail/.test(url) ? { src: "/icons/outlook.png", name: "Outlook" } : /google|gmail/.test(url) ? { src: "/icons/gmail.png", name: "Gmail" } : null);
 
-function Mails({ inbox }: { inbox: Box[] | null }) {
+function Mails({ inbox, notify, reload }: { inbox: Box[] | null; notify: Notify; reload: () => void }) {
   const known = (inbox || []).filter((b) => b.unread !== null);
   const total = known.reduce((s, b) => s + (b.unread || 0), 0);
   return (
     <section className="bd-mails">
-      <div className="fd-head"><h2>Boîtes mail</h2>{known.length > 0 && <span className="fd-sub">{total.toLocaleString("fr-FR")} non lus</span>}</div>
+      <div className="fd-head"><h2>Boîtes mail</h2>{known.length > 0 && <span className="fd-sub">{total.toLocaleString("fr-FR")} non lus</span>}{inbox && <Outlook adresses={inbox.filter((b) => mailLogo(b.url)?.name === "Outlook" && b.address).map((b) => b.address)} notify={notify} onChange={reload} />}</div>
       {inbox === null ? <div className="fd-mails">{[0, 1].map((i) => <div key={i} className="fd-mail sk" />)}</div>
         : inbox.length === 0 ? <p className="fd-empty">Aucune boîte reliée pour l'instant.</p>
         : (

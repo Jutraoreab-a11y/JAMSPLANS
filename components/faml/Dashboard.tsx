@@ -24,6 +24,15 @@ export default function Dashboard({ user }: { user: User }) {
   const [now, setNow] = useState<Date | null>(null);
   const [active, setActive] = useState(0);
   const [inbox, setInbox] = useState<Box[] | null>(null);
+  const loadInbox = useCallback(() => { api<{ inbox: Box[] }>("/api/faml/inbox").then((x) => setInbox((old) => (x.ok && x.data?.inbox) || old || [])); }, []);
+  // Compteurs de mails : relus toutes les 5 minutes et au retour sur l'onglet.
+  useEffect(() => {
+    if (!owner) return;
+    const vu = () => { if (!document.hidden) loadInbox(); };
+    const t = setInterval(vu, 5 * 60_000);
+    document.addEventListener("visibilitychange", vu);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vu); };
+  }, [owner, loadInbox]);
   const [report, setReport] = useState<Report | null | undefined>(undefined);
   const [custom, setCustom] = useState<App[]>([]);
   const [dbApps, setDbApps] = useState(false);
@@ -72,7 +81,7 @@ export default function Dashboard({ user }: { user: User }) {
       const isOwner = !!r.data?.owner;
       setOwner(isOwner); setReady(true); setIdent(isOwner ? r.data?.identity || null : null);
       if (!isOwner) { setInbox([]); setReport(null); return; }
-      api<{ inbox: Box[] }>("/api/faml/inbox").then((x) => alive && setInbox(x.data?.inbox || []));
+      loadInbox();
       api<{ report: Report | null }>("/api/faml/report").then((x) => alive && setReport(x.data?.report ?? null));
     });
     api<{ apps: App[] | null }>("/api/faml/apps").then((r) => {
@@ -230,7 +239,7 @@ export default function Dashboard({ user }: { user: User }) {
           <section key={p.key} className="fd-pane" aria-label={p.label}>
             <div className="fd-inner">
               {p.key === "board" ? (
-                <Board userId={user.id} owner={owner} ready={ready} first={first} now={now} identity={ident} inbox={inbox} report={report} notify={notify} />
+                <Board userId={user.id} owner={owner} ready={ready} first={first} now={now} identity={ident} inbox={inbox} reloadInbox={loadInbox} report={report} notify={notify} />
               ) : p.key === "visual" ? (
                 <Visual userId={user.id} notify={notify} />
               ) : (

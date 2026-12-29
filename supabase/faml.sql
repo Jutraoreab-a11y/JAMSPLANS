@@ -110,3 +110,13 @@ create table if not exists public.faml_notifs (
   primary key (user_id, kind)
 );
 alter table public.faml_notifs enable row level security;
+
+-- Accès aux services reliés (Outlook), chiffrés par le serveur. Aucune règle d'accès : seul le serveur lit cette table.
+create table if not exists public.faml_secrets (
+  key text primary key,
+  value text not null,
+  etat jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.faml_secrets enable row level security;
+revoke all on public.faml_secrets from anon, authenticated;
