@@ -20,14 +20,66 @@ const LANGS: Record<string, string> = { en: 'anglais', es: 'espagnol', zh: 'mand
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
 const MAX_PER_HOUR = 60;
 const hits = new Map<string, number[]>();
+const exHits = new Map<string, number[]>();
+const MAX_EXEMPLES_PER_HOUR = 400; // une phrase par mot, gardée ensuite sur l'appareil
 
-function tooMany(userId: string): boolean {
+function tooMany(userId: string, map = hits, max = MAX_PER_HOUR): boolean {
   const now = Date.now();
-  const list = (hits.get(userId) || []).filter((t) => now - t < 3600_000);
-  if (list.length >= MAX_PER_HOUR) { hits.set(userId, list); return true; }
+  const list = (map.get(userId) || []).filter((t) => now - t < 3600_000);
+  if (list.length >= max) { map.set(userId, list); return true; }
   list.push(now);
-  hits.set(userId, list);
+  map.set(userId, list);
   return false;
+}
+
+// Appel commun à Gemini : on essaie les modèles dans l'ordre jusqu'à une réponse.
+async function gemini(apiKey: string, system: string, contents: { role: 'user' | 'model'; parts: { text: string }[] }[], maxOutputTokens: number) {
+  const order = [process.env.GEMINI_MODEL, ...MODELS].filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
+  let lastStatus = 0;
+  for (const model of order) {
+    const resp = await fetch(`${process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'}/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens, responseMimeType: 'application/json' } }),
+    });
+    lastStatus = resp.status;
+    if (resp.ok) {
+      const data = await resp.json();
+      const text = (data?.candidates?.[0]?.content?.parts || []).map((p: any) => p?.text || '').join('').trim();
+      if (text) return { text, status: 200 };
+      continue;
+    }
+    console.error('Gemini', model, resp.status, (await resp.text().catch(() => '')).slice(0, 300));
+    if (resp.status === 401 || resp.status === 403) break;
+  }
+  return { text: '', status: lastStatus };
+}
+
+// Phrase d'exemple d'un mot du vocabulaire : courte, simple, le mot entouré de ** pour l'afficher en orange.
+const EX_LANGS: Record<string, string> = { en: 'anglais', es: 'espagnol', zh: 'mandarin (caractères simplifiés)', ar: 'arabe standard' };
+async function exemple(apiKey: string, body: any) {
+  const lang = String(body.lang);
+  const langName = EX_LANGS[lang];
+  const word = String(body.word || '').slice(0, 80).trim();
+  const fr = String(body.fr || '').slice(0, 80).trim();
+  if (!langName || !word) return NextResponse.json({ error: 'Mot ou langue manquant.' }, { status: 400 });
+  const lecture = lang === 'zh' ? 'le pinyin avec les tons' : lang === 'ar' ? 'la translittération en lettres latines' : '';
+  const system =
+    `Tu aides un francophone qui apprend le ${langName}. Écris UNE phrase d'exemple courte (5 à 12 mots), naturelle et de niveau débutant, ` +
+    `qui contient le mot « ${word} » (sens en français : « ${fr} »). Entoure ce mot (ou sa forme conjuguée ou accordée) dans la phrase avec ** de chaque côté. ` +
+    `Donne aussi la traduction française de la phrase` + (lecture ? `, et ${lecture} de la phrase entière (sans les **)` : '') + `. ` +
+    `Réponds uniquement avec un objet JSON valide : {"phrase":"...","lecture":"${lecture ? '...' : ''}","fr":"..."}`;
+  const { text, status } = await gemini(apiKey, system, [{ role: 'user', parts: [{ text: `Mot : ${word}` }] }], 300);
+  if (!text) return NextResponse.json({ error: 'Service gratuit indisponible.' }, { status: status === 429 ? 429 : 502 });
+  try {
+    const start = text.indexOf('{'), end = text.lastIndexOf('}');
+    const p = JSON.parse(start >= 0 ? text.slice(start, end + 1) : text);
+    const phrase = String(p.phrase || '').slice(0, 300).trim();
+    if (!phrase) throw new Error('vide');
+    return NextResponse.json({ phrase, lecture: lecture ? String(p.lecture || '').replace(/\*\*/g, '').slice(0, 300) : '', fr: String(p.fr || '').slice(0, 300) });
+  } catch {
+    return NextResponse.json({ error: 'Réponse illisible.' }, { status: 502 });
+  }
 }
 
 export async function POST(request: Request) {
@@ -45,9 +97,14 @@ export async function POST(request: Request) {
     const apiKey = process.env.GEMINI_API_KEY || '';
     if (!apiKey) return NextResponse.json({ error: 'Conversation non activée (clé GEMINI_API_KEY manquante).' }, { status: 503 });
 
+    const body = await request.json().catch(() => ({}));
+    if (body?.mode === 'exemple') {
+      if (tooMany(u.user.id, exHits, MAX_EXEMPLES_PER_HOUR)) return NextResponse.json({ error: 'Trop de demandes, réessaie plus tard.' }, { status: 429 });
+      return await exemple(apiKey, body);
+    }
+
     if (tooMany(u.user.id)) return NextResponse.json({ error: 'Trop de messages, réessaie plus tard.' }, { status: 429 });
 
-    const body = await request.json().catch(() => ({}));
     const langName = LANGS[String(body.lang)];
     if (!langName) return NextResponse.json({ error: 'Langue inconnue.' }, { status: 400 });
     const topic = String(body.topic || 'Vie quotidienne').slice(0, 60);

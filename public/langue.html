@@ -92,7 +92,8 @@ window.famalFirstName = function(){
 .live{min-height:48px; color:var(--h); font-size:17px;} .mic-dot{display:inline-block; width:12px; height:12px; margin-right:8px; border-radius:50%; background:var(--ko);}
 .fb-list{margin-top:12px; padding:12px 16px; border-radius:16px; background:rgba(255,255,255,.06); font-size:15px;} .fb-list p:first-child{margin-top:0;} .fb-ok{color:var(--ok); font-weight:600;} .fb-err{color:var(--ko);}
 .chat{display:flex; flex-direction:column; gap:8px; max-height:50vh; margin:16px 0; overflow-y:auto;} .msg{max-width:85%; padding:12px 16px; border-radius:20px;} .msg.ai{align-self:flex-start; background:rgba(255,255,255,.1); border-bottom-left-radius:6px;} .msg.user{align-self:flex-end; background:var(--h); color:var(--sur); border-bottom-right-radius:6px;}
-textarea,#dict-in,.lang-add{width:100%; margin-top:16px; padding:12px 16px; border:1px solid var(--line); border-radius:18px; background:rgba(0,0,0,.28); font-size:16px;} textarea:focus,#dict-in:focus,.lang-add:focus{outline:none; border-color:var(--h); box-shadow:0 0 0 3px color-mix(in srgb,var(--h) 25%,transparent);} .lang-add option{background:#0f1626;}
+textarea,#dict-in,#typ-in,.lang-add{width:100%; margin-top:16px; padding:12px 16px; border:1px solid var(--line); border-radius:18px; background:rgba(0,0,0,.28); font-size:16px;} textarea:focus,#dict-in:focus,#typ-in:focus,.lang-add:focus{outline:none; border-color:var(--h); box-shadow:0 0 0 3px color-mix(in srgb,var(--h) 25%,transparent);} .lang-add option{background:#0f1626;}
+.mot-orange{color:#ff9f43; font-weight:700;} .exemple .lecture{color:var(--muted); font-size:14px;} .exemple .sm{margin-top:8px;} .lvl.lock{opacity:.55;} .tagko{font-size:13px; font-weight:600; color:var(--muted);}
 .lvl{margin-top:8px; padding:16px; border:1px solid var(--line); border-radius:20px;} .lvl.cur{border-color:var(--h); background:color-mix(in srgb,var(--h) 12%,transparent);} .lvl-top{display:flex; justify-content:space-between; gap:8px; font-weight:700;} .tagok{font-size:13px; font-weight:600; color:var(--h);}
 .lvl .bar2{display:flex; height:8px; margin:12px 0 8px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;} .lvl .bar2 div{background:color-mix(in srgb,var(--h) 55%,#0f1626);} .lvl .bar2 div.solid{background:var(--h);}
 .levels{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px;} .levels button{min-height:64px; border:1px solid var(--line); border-radius:18px; background:rgba(255,255,255,.07); font:700 20px/1 var(--titre);} .levels button:hover{border-color:var(--h);}
@@ -12467,7 +12468,7 @@ var PLACE_PER_LEVEL = 6, LEVEL_TEST_SIZE = 20, PASS_RATE = 0.8, PLACE_RATE = 0.6
 var STORE_KEY = "quiz_vocabulaire_v4";
 var saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { saved = {}; }
-var st = {}, byKey = {}, bands = {}, mode = {}, ev = {};
+var st = {}, byKey = {}, bands = {}, bandOf = {}, mode = {}, ev = {};
 var cur = "en", answered = false, lastOk = false;
 
 function keyOf(it) { return it[0] + "|" + it[1]; }
@@ -12629,7 +12630,8 @@ function dueCount(lang, when) {
 function buildBands(lang) {
   var data = DATA[lang], n = data.length, b = [], l;
   for (l = 0; l < 6; l++) b.push([]);
-  for (var i = 0; i < n; i++) b[Math.min(5, Math.floor(i * 6 / n))].push(data[i]);
+  bandOf[lang] = {};
+  for (var i = 0; i < n; i++) { var bl = Math.min(5, Math.floor(i * 6 / n)); b[bl].push(data[i]); bandOf[lang][keyOf(data[i])] = bl; }
   bands[lang] = b;
 }
 
@@ -12721,7 +12723,6 @@ function showFeedback(correct, ok) {
   var fb = document.getElementById("fb");
   fb.className = "feedback " + (ok ? "ok" : "bad");
   fb.innerHTML = ok ? "Juste" : "Faux. La bonne réponse : <strong>" + esc(correct) + "</strong>";
-  if (cur === "en" && EX_EN[correct]) fb.innerHTML += '<div class="ex">' + esc(EX_EN[correct][0]) + '<br><em>' + esc(EX_EN[correct][1]) + '</em></div>';
   var boxes = document.querySelectorAll("#stage input[type=checkbox]");
   for (var i = 0; i < boxes.length; i++) {
     var lab = boxes[i].parentNode;
@@ -12731,6 +12732,148 @@ function showFeedback(correct, ok) {
   }
   var nx = document.querySelector('button[data-act="next"]');
   if (nx) { nx.disabled = false; nx.focus(); }
+}
+
+// ---- Trois façons de travailler chaque mot, en alternance, dans toutes les langues et toutes les catégories ----
+// qcm : on choisit parmi 4 · ecrire : on lit le mot en français et on l'écrit dans la langue · ecoute : on l'entend et on l'écrit
+var METHODES = ["qcm", "ecrire", "ecoute"], METH_KEY = "famal_methode_v1", methN = 0, qActuelle = null;
+try { methN = parseInt(localStorage.getItem(METH_KEY), 10) || 0; } catch (e) { methN = 0; }
+function methodeFor(id) {
+  if (!qActuelle || qActuelle.id !== id) {
+    qActuelle = { id: id, m: METHODES[methN % 3] };
+    methN++;
+    try { localStorage.setItem(METH_KEY, String(methN)); } catch (e) { /* stockage indisponible */ }
+  }
+  return qActuelle.m;
+}
+var AIDE_SAISIE = { en: "Les accents et les majuscules ne comptent pas. « to » est facultatif devant un verbe.", es: "Les accents et les majuscules ne comptent pas. L'article est facultatif.", zh: "Écris les caractères ou le pinyin (sans les tons).", ar: "Écris en arabe ou en lettres latines (translittération)." };
+function carteSaisie(lang, it, meth, head, nextBtn, avecPhoto) {
+  var prompt = meth === "ecrire" ? 'Écris en ' + LABEL[lang].toLowerCase() + ' : « <strong>' + esc(it[1]) + '</strong> »' : 'Écoute et écris le mot en ' + LABEL[lang].toLowerCase();
+  return '<div class="card">' + head + '<div class="fr">' + prompt + '</div>' +
+    (meth === "ecoute" ? '<button class="speak" data-act="speak" data-text="' + esc(it[2]) + '">Écouter</button>' : '') +
+    '<input id="typ-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (meth === "ecoute" ? 'Écris ce que tu entends' : 'Ta réponse') + '">' +
+    '<div class="btns"><button data-act="typ-check">Vérifier</button></div><div id="fb" class="feedback"></div>' + (avecPhoto ? '<div id="pic" class="pic"></div>' : '') +
+    (meth === "ecrire" ? '<button class="speak" data-act="speak" data-text="' + esc(it[2]) + '">Écouter la réponse</button>' : '') + nextBtn + '</div>' +
+    '<div class="hint">' + AIDE_SAISIE[lang] + ' Entrée pour vérifier.</div>';
+}
+function apresRendu(lang, it, meth) {
+  var inp = document.getElementById("typ-in");
+  if (inp && !answered) inp.focus();
+  if (meth === "ecoute" && !answered) setTimeout(function () { if (!answered && document.getElementById("typ-in")) speak(lang, it[2]); }, 300);
+}
+function sansHarakat(t) { return String(t).replace(/[\u064B-\u0652\u0670\u0640]/g, ""); }
+function normSaisie(t) { return foldTxt(sansHarakat(t)).replace(/\([^)]*\)/g, " ").replace(/[.,!?¿¡;:"«»…]/g, " ").replace(/\s+/g, " ").trim(); }
+function ecart(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  var p = [], i, j;
+  for (j = 0; j <= b.length; j++) p.push(j);
+  for (i = 1; i <= a.length; i++) {
+    var c = [i];
+    for (j = 1; j <= b.length; j++) c.push(Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    p = c;
+  }
+  return p[b.length];
+}
+// Réponses acceptées : la réponse entière, chaque variante (« / »), sans « to » ni article, et pour le mandarin et l'arabe l'écriture ou la transcription
+function reponseAcceptee(lang, reponse, saisie) {
+  var v = normSaisie(saisie);
+  if (!v) return false;
+  var cands = [], parts = [reponse].concat(String(reponse).split(/\s*[\/;]\s*/));
+  parts.forEach(function (a) {
+    var n = normSaisie(a);
+    if (lang === "zh") {
+      var han = (a.match(/[\u4e00-\u9fff]+/g) || []).join(""), lat = normSaisie(a.replace(/[\u4e00-\u9fff]/g, " "));
+      if (han) cands.push(han);
+      if (lat) cands.push(lat);
+    } else if (lang === "ar") {
+      var ara = sansHarakat((a.match(/[\u0600-\u06FF]+/g) || []).join(" ")), lat2 = normSaisie(a.replace(/[\u0600-\u06FF]/g, " "));
+      if (ara) cands.push(ara);
+      if (lat2) cands.push(lat2);
+    } else {
+      cands.push(n);
+      cands.push(n.replace(/^to /, ""));
+      cands.push(n.replace(/^(the|a|an|el|la|los|las|un|una|unos|unas|lo) /, ""));
+    }
+  });
+  var vs = v.replace(/[\s'-]/g, "");
+  for (var i = 0; i < cands.length; i++) {
+    var c = cands[i];
+    if (!c) continue;
+    var cs = c.replace(/[\s'-]/g, "");
+    if (v === c || vs === cs) return true;
+    if (cs.length >= 5 && ecart(vs, cs) <= 1) return true; // une petite faute de frappe passe
+  }
+  return false;
+}
+function verifierSaisie() {
+  var inp = document.getElementById("typ-in");
+  if (answered || !inp) return;
+  if (!inp.value.trim()) { inp.focus(); return; }
+  var lang = cur, it;
+  if (mode[lang] === "drill") { var d = dr[lang]; it = itemOf(lang, d.refs[d.i]); }
+  else it = byKey[lang][st[lang].queue[0]];
+  if (!it) return;
+  var ok = reponseAcceptee(lang, it[2], inp.value);
+  inp.disabled = true;
+  pick(ok ? it[2] : "\u0001");
+}
+// Après la réponse, pour la saisie : rappel du sens quand on a seulement entendu le mot
+function apresSaisie(it) {
+  var inp = document.getElementById("typ-in"), fb = document.getElementById("fb");
+  if (!inp || !fb) return;
+  inp.disabled = true;
+  if (qActuelle && qActuelle.m === "ecoute") fb.innerHTML += '<div class="ex">' + esc(it[2]) + '<br><em>' + esc(it[1]) + '</em></div>';
+}
+
+// ---- Phrase d'exemple sous chaque mot, le mot en orange ----
+// Anglais : phrases relues dans EX_EN quand elles existent ; sinon une phrase courte demandée une fois (Gemini, offre gratuite) puis gardée sur l'appareil.
+var EXK = "famal_exemples_v1", exemples = {};
+try { exemples = JSON.parse(localStorage.getItem(EXK)) || {}; } catch (e) { exemples = {}; }
+function motCible(lang, it) {
+  var a = String(it[2]);
+  if (lang === "zh") return (a.match(/[\u4e00-\u9fff]+/g) || [a]).join("");
+  if (lang === "ar") return (a.match(/[\u0600-\u06FF]+/g) || [a]).join(" ");
+  return a.split(/\s*[\/;]\s*/)[0].replace(/\([^)]*\)/g, "").trim();
+}
+function enOrange(texte) { return esc(texte).replace(/\*\*([^*]+)\*\*/g, '<span class="mot-orange">$1</span>'); }
+function sansEtoiles(texte) { return String(texte).replace(/\*\*/g, ""); }
+// Formes irrégulières des verbes anglais des phrases relues, pour surligner « am » pour « to be », « bought » pour « to buy »…
+var IRREG = { be: "am|is|are|was|were|been|being", have: "has|had|having", lose: "lost|loses|losing", win: "won|wins|winning", buy: "bought|buys", sell: "sold|sells", find: "found|finds", teach: "taught|teaches", think: "thought|thinks", pay: "paid|pays", leave: "left|leaves|leaving", sleep: "slept|sleeps", send: "sent|sends", build: "built|builds", run: "ran|runs|running", swim: "swam|swims|swimming", sing: "sang|sings", drink: "drank|drinks", eat: "ate|eats|eating", write: "wrote|writes|written", "break": "broke|breaks|broken", carry: "carries|carried", cut: "cuts|cutting", forget: "forgot|forgotten", understand: "understood", choose: "chose|chosen", begin: "began|begun", go: "went|goes|gone|going" };
+function marquerMot(phrase, mot) {
+  var racine = String(mot).replace(/^to /i, "").split(" ")[0];
+  if (!racine) return phrase;
+  var formes = racine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\p{L}*" + (IRREG[racine.toLowerCase()] ? "|" + IRREG[racine.toLowerCase()] : "");
+  var re = new RegExp("(^|[^\\p{L}])(" + formes + ")(?![\\p{L}])", "iu");
+  return re.test(phrase) ? phrase.replace(re, "$1**$2**") : phrase;
+}
+function htmlExemple(e) {
+  return '<div class="ex exemple">' + enOrange(e.s) + (e.l ? '<br><span class="lecture">' + esc(e.l) + '</span>' : '') +
+    (e.f ? '<br><em>' + esc(e.f) + '</em>' : '') +
+    '<br><button class="sm alt" data-act="speak" data-text="' + esc(sansEtoiles(e.s)) + '">Écouter la phrase</button></div>';
+}
+function montrerExemple(lang, it) {
+  var fb = document.getElementById("fb");
+  if (!fb || !it) return;
+  var cle = lang + "|" + keyOf(it), box = document.createElement("div");
+  box.id = "exm"; box.dataset.cle = cle;
+  fb.appendChild(box);
+  if (exemples[cle]) { box.innerHTML = htmlExemple(exemples[cle]); return; }
+  if (lang === "en" && EX_EN[it[2]]) { box.innerHTML = htmlExemple({ s: marquerMot(EX_EN[it[2]][0], it[2]), f: EX_EN[it[2]][1] }); return; }
+  var token = chatToken();
+  if (!token || !window.fetch) return;
+  box.innerHTML = '<p class="pic-note">Phrase d\'exemple…</p>';
+  fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token },
+    body: JSON.stringify({ mode: "exemple", lang: lang, word: motCible(lang, it), fr: it[1], cat: it[0] }) })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      var ici = document.getElementById("exm");
+      if (!j || !j.phrase) { if (ici && ici.dataset.cle === cle) ici.innerHTML = ""; return; }
+      var e = { s: j.phrase.indexOf("**") >= 0 ? j.phrase : marquerMot(j.phrase, motCible(lang, it)), l: j.lecture || "", f: j.fr || "" };
+      exemples[cle] = e;
+      try { localStorage.setItem(EXK, JSON.stringify(exemples)); } catch (er) { /* stockage plein : l'exemple reste affiché */ }
+      if (ici && ici.dataset.cle === cle) ici.innerHTML = htmlExemple(e);
+    })
+    .catch(function () { var ici = document.getElementById("exm"); if (ici && ici.dataset.cle === cle) ici.innerHTML = ""; });
 }
 
 // ---- Mode vocabulaire (file de révision) ----
@@ -12746,8 +12889,10 @@ function pick(value) {
   srsUpdate(s, key, lastOk);
   persist();
   showFeedback(it[2], lastOk);
+  apresSaisie(it);
   speak(cur, it[2]);
   loadPicture(it, key);
+  montrerExemple(cur, it);
 }
 
 function next() {
@@ -12765,6 +12910,7 @@ function next() {
 // Test de placement : 6 mots par niveau, mélangés. Test de niveau : 20 mots du niveau choisi.
 function startTest(kind, level) {
   var lang = cur, qs = [], items, l, i;
+  if (kind === "level" && level > unlockedMax(lang) + 1 && !xs(lang).passed[level]) return;
   if (kind === "place") {
     for (l = 0; l < 6; l++) {
       items = shuffle(bands[lang][l].slice()).slice(0, PLACE_PER_LEVEL);
@@ -12789,6 +12935,7 @@ function testPick(value) {
   q.ok = value === q.it[2];
   if (q.ok) recordFix(cur, "w:" + keyOf(q.it)); else recordError(cur, "w:" + keyOf(q.it));
   showFeedback(q.it[2], q.ok);
+  montrerExemple(cur, q.it);
 }
 
 function testNext() {
@@ -13583,6 +13730,15 @@ function currentLevel(lang) {
   for (var l = start; l < 6; l++) if (!x.passed[l]) return l;
   return 5;
 }
+// Niveaux débloqués un par un : le niveau en cours, et le suivant dès que 80 % de ses mots sont appris (ou en réussissant son test)
+var UNLOCK_RATE = 0.8;
+function unlockedMax(lang) {
+  var cl = currentLevel(lang), x = xs(lang), top = cl;
+  for (var l = 5; l > cl; l--) if (x.passed[l]) { top = Math.max(top, l); break; }
+  if (top < 5) { var b = bands[lang][top], n = 0; for (var i = 0; i < b.length; i++) if (learned(lang, b[i])) n++; if (b.length && n / b.length >= UNLOCK_RATE) top++; }
+  return top;
+}
+function levelLocked(lang, l) { return l > unlockedMax(lang) && !xs(lang).passed[l]; }
 function learned(lang, it, solid) { var e = st[lang].srs[keyOf(it)]; return !!(e && e.n >= (solid ? 3 : 1)); }
 function levelStats(lang, l) {
   var b = bands[lang][l], n = 0, sol = 0, i, pn = 0, pt = 0, p = xs(lang).psrs;
@@ -13644,8 +13800,8 @@ function pickPhrases(lang, N) {
   return due.concat(fresh, later).slice(0, N).map(function (it) { return "p:" + it[1]; });
 }
 function pickLevelWords(lang, N, lvl) {
-  var out = [], l = (lvl == null) ? currentLevel(lang) : lvl;
-  for (; l < 6 && out.length < N; l++) {
+  var out = [], l = (lvl == null) ? currentLevel(lang) : lvl, maxL = unlockedMax(lang);
+  for (; l <= maxL && out.length < N; l++) {
     var b = bands[lang][l];
     for (var i = 0; i < b.length && out.length < N; i++) if (!learned(lang, b[i])) out.push("w:" + keyOf(b[i]));
     if (lvl != null) break;
@@ -13682,7 +13838,9 @@ function buildDrill(lang, kind, lvl) {
 }
 var dr = {};
 function startDrill(kind, lvl) {
-  var lang = cur, refs = buildDrill(lang, kind, lvl);
+  var lang = cur;
+  if (kind === "level" && lvl != null && levelLocked(lang, lvl)) lvl = unlockedMax(lang);
+  var refs = buildDrill(lang, kind, lvl);
   dr[lang] = { kind: kind, refs: refs, i: 0, ok: 0, lvl: lvl, state: refs.length ? "run" : "empty", mic: "off", res: null, err: "" };
   mode[lang] = "drill";
   answered = false;
@@ -13706,7 +13864,9 @@ function drillPick(value) {
   var fb = document.getElementById("fb");
   if (fb && side === 1) fb.innerHTML += '<div class="ex">' + esc(it[2]) + '</div>';
   if (fb && ref.charAt(0) === "p" && side === 2) fb.innerHTML += '<div class="ex"><em>' + esc(it[1]) + '</em></div>';
+  apresSaisie(it);
   speak(lang, it[2]);
+  if (ref.charAt(0) === "w") montrerExemple(lang, it);
 }
 function drillNext() {
   var d = dr[cur];
@@ -13804,6 +13964,12 @@ function renderDrill() {
         '<div class="btns"><button class="alt" data-act="dr-retry">Réessayer</button></div>';
     }
     h += '<div class="actions"><button data-act="next"' + (answered ? '' : ' disabled') + '>' + (d.i + 1 < total ? 'Suivant' : 'Terminer') + '</button></div></div>';
+  } else if (ref.charAt(0) === "w" && (kind === "review" || kind === "errors" || kind === "level") && methodeFor("d|" + lang + "|" + kind + "|" + d.i + "|" + ref) !== "qcm") {
+    var methD = methodeFor("d|" + lang + "|" + kind + "|" + d.i + "|" + ref);
+    h += carteSaisie(lang, it, methD, head, nextBtn, false);
+    stage.innerHTML = h;
+    apresRendu(lang, it, methD);
+    return;
   } else {
     var side = (kind === "listen") ? 1 : 2, opts = optsFor(lang, ref, side), listen = (kind === "listen" || kind === "dictee");
     var prompt = kind === "listen" ? 'Écoute et choisis le sens' : (kind === "dictee" ? 'Écoute et choisis la bonne écriture' : 'Comment dit-on « <strong>' + esc(it[1]) + '</strong> » ?');
@@ -13843,12 +14009,13 @@ function renderPath() {
     '<p class="pic-note">Un niveau est validé quand tu réussis son test à ' + Math.round(PASS_RATE * 100) + ' %. Un mot compte comme appris dès qu\'il est réussi, et solide après trois réussites espacées.</p>';
   for (var l = 0; l < 6; l++) {
     var s = levelStats(lang, l), pc = s.total ? Math.round(100 * s.learned / s.total) : 0, solidPc = s.total ? Math.round(100 * s.solid / s.total) : 0;
-    h += '<div class="lvl' + (l === cl ? ' cur' : '') + '"><div class="lvl-top"><span>' + names[l] + '</span>' +
-      (x.passed[l] ? '<span class="tagok">validé le ' + esc(x.passed[l]) + '</span>' : (l === cl ? '<span class="tagok">niveau en cours</span>' : '')) + '</div>' +
+    var lk = levelLocked(lang, l), canTest = !lk || l === unlockedMax(lang) + 1;
+    h += '<div class="lvl' + (l === cl ? ' cur' : '') + (lk ? ' lock' : '') + '"><div class="lvl-top"><span>' + names[l] + '</span>' +
+      (x.passed[l] ? '<span class="tagok">validé le ' + esc(x.passed[l]) + '</span>' : (lk ? '<span class="tagko">verrouillé : apprends 80 % des mots de ' + names[l - 1] + ' ou réussis son test</span>' : (l === cl ? '<span class="tagok">niveau en cours</span>' : '<span class="tagok">débloqué</span>'))) + '</div>' +
       '<div class="bar2"><div class="solid" style="width:' + solidPc + '%"></div><div style="width:' + Math.max(0, pc - solidPc) + '%"></div></div>' +
       '<small>Mots : ' + s.learned + ' appris sur ' + s.total + ' (dont ' + s.solid + ' solides)' + (s.pTotal ? ' · Phrases : ' + s.pLearned + ' / ' + s.pTotal : '') + '</small>' +
-      '<div class="btns"><button class="sm" data-act="dr-start" data-kind="level" data-lvl="' + l + '">Étudier ce niveau</button>' +
-      '<button class="sm alt" data-act="start-level" data-level="' + l + '">Tester</button></div></div>';
+      '<div class="btns">' + (lk ? '' : '<button class="sm" data-act="dr-start" data-kind="level" data-lvl="' + l + '">Étudier ce niveau</button>') +
+      (canTest ? '<button class="sm alt" data-act="start-level" data-level="' + l + '">' + (lk ? 'Passer le test pour débloquer' : 'Tester') + '</button>' : '') + '</div></div>';
   }
   document.getElementById("stage").innerHTML = h + '</div>';
 }
@@ -13966,7 +14133,23 @@ function renderQuiz() {
     return;
   }
 
+  // Les mots des niveaux verrouillés attendent : on passe au premier mot d'un niveau débloqué
+  var maxL = unlockedMax(lang), qi = 0;
+  while (qi < s.queue.length && (bandOf[lang][s.queue[qi]] || 0) > maxL) qi++;
+  if (qi >= s.queue.length) {
+    stage.innerHTML = head + '<div class="card done"><h2>Tous les mots débloqués sont faits</h2>' +
+      '<p>Les mots suivants sont dans le niveau ' + LEVELS[lang][Math.min(5, maxL + 1)] + ', encore verrouillé. Révise, puis réussis le test du niveau ' + LEVELS[lang][maxL] + ' pour le débloquer.</p>' +
+      '<div class="btns"><button data-act="go-review">Réviser</button><button class="alt" data-act="start-level" data-level="' + Math.min(5, maxL + 1) + '">Passer le test pour débloquer</button></div></div>';
+    return;
+  }
+  if (qi > 0) { var mv = s.queue.splice(qi, 1)[0]; s.queue.unshift(mv); persist(); }
   var key = s.queue[0], it = byKey[lang][key];
+  var meth = methodeFor("q|" + lang + "|" + key + "|" + done);
+  if (meth !== "qcm") {
+    stage.innerHTML = head + carteSaisie(lang, it, meth, '<div class="cat">' + esc(it[0]) + '</div>', '<div class="actions"><button data-act="next" disabled>Suivant</button></div>', true);
+    apresRendu(lang, it, meth);
+    return;
+  }
   if (!s.opts[key]) { s.opts[key] = optionsFor(lang, it); persist(); }
   var opts = s.opts[key], cls = (lang === "zh" || lang === "ar") ? ' class="zh"' : '';
   var h = head + '<div class="card"><div class="cat">' + esc(it[0]) + '</div>' +
@@ -13986,7 +14169,7 @@ function renderLevels() {
   var h = menuHtml() + '<div class="card"><div class="cat">' + LABEL[lang] + '</div><div class="fr">Choisis le niveau à tester</div>' +
     '<p>Le test porte sur ' + LEVEL_TEST_SIZE + ' mots tirés au hasard dans le niveau choisi. Il faut ' + Math.round(PASS_RATE * 100) +
     ' % de bonnes réponses pour valider le niveau.</p><div class="levels">';
-  for (var l = 0; l < 6; l++) h += '<button data-act="start-level" data-level="' + l + '">' + names[l] + '</button>';
+  for (var l = 0; l < 6; l++) { var ok2 = !levelLocked(lang, l) || l === unlockedMax(lang) + 1; h += '<button data-act="start-level" data-level="' + l + '"' + (ok2 ? '' : ' disabled title="Verrouillé"') + '>' + names[l] + (ok2 ? '' : ' (verrouillé)') + '</button>'; }
   h += '</div></div>';
   document.getElementById("stage").innerHTML = h;
 }
@@ -14094,6 +14277,7 @@ document.addEventListener("click", function (e) {
   else if (act === "dr-start") startDrill(t.getAttribute("data-kind"), t.hasAttribute("data-lvl") ? parseInt(t.getAttribute("data-lvl"), 10) : undefined);
   else if (act === "dr-again") startDrill(dr[cur].kind, dr[cur].lvl);
   else if (act === "dr-check") checkDictee();
+  else if (act === "typ-check") verifierSaisie();
   else if (act === "dr-mic") speakStart();
   else if (act === "dr-skip") { answered = true; drillNext(); }
   else if (act === "dr-retry") { var dd = dr[cur]; if (dd.res && dd.res.score >= 75) dd.ok--; dd.res = null; dd.mic = "off"; dd.err = ""; answered = false; render(); }
@@ -14113,6 +14297,10 @@ document.addEventListener("click", function (e) {
 });
 
 document.addEventListener("keydown", function (e) {
+  if (e.target && e.target.id === "typ-in") {
+    if (e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); if (!answered) verifierSaisie(); else next(); }
+    return;
+  }
   if (e.target && e.target.id === "dict-in") {
     if (e.key === "Enter" && !answered) { e.preventDefault(); e.stopImmediatePropagation(); checkDictee(); }
     return;
@@ -14131,6 +14319,7 @@ load("es");
 load("zh");
 load("ar");
 try { var der = localStorage.getItem("famal_langue_v1"); if (LABEL[der]) { cur = der; document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === der); }); } } catch (er) { /* stockage indisponible */ }
+try { var lq = new URLSearchParams(location.search).get("l"); if (LABEL[lq]) { cur = lq; document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === lq); }); } } catch (er) { /* adresse sans langue */ }
 render();
 </script>
 </body>

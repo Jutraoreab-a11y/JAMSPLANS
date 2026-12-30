@@ -201,6 +201,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Rappel des jours de langue : date du dernier mail, pour n'en envoyer qu'un par jour
+alter table public.profiles add column if not exists last_lang_reminder_date date;
+
 comment on table public.profiles is 'Profil utilisateur (prénom, rappel du soir) — 1 ligne par utilisateur Auth';
 
 -- Mises à jour idempotentes pour les bases déjà créées avant l'ajout des

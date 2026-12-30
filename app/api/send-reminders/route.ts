@@ -29,6 +29,38 @@ async function restantes(db: SupabaseClient, id: string, date: string, dow: numb
   ].filter((x) => !regle.has(x.id)).map((x) => String(x.label || "Tâche").replace("🕌 ", ""));
 }
 
+// Jours de langue : à l'heure de la routine « Apprendre … mots Anglais / Espagnol / Mandarin / Arabe »,
+// un mail invite à aller faire sa série, s'il n'est pas déjà fait. Un seul par jour (colonne last_lang_reminder_date).
+const LANGUES: [RegExp, string, string][] = [[/anglais|english/i, "en", "Anglais"], [/espagnol|spanish/i, "es", "Espagnol"], [/mandarin|chinois/i, "zh", "Mandarin"], [/arabe/i, "ar", "Arabe"]];
+const EST_LANGUE = /langue|anglais|english|espagnol|mandarin|chinois|arabe|vocabulaire/i;
+async function langues(db: SupabaseClient) {
+  const { data: profils, error } = await db.from("profiles").select("id,timezone,last_lang_reminder_date").eq("reminder_enabled", true);
+  if (error) return { envoyes: 0, echecs: 1 };
+  let envoyes = 0, echecs = 0;
+  for (const p of profils || []) {
+    try {
+      const { date, time, dow } = ici(p.timezone || "Europe/Paris");
+      if (p.last_lang_reminder_date === date) continue;
+      const { data: rs } = await db.from("routines").select("id,label,start_time").eq("user_id", p.id).eq("is_active", true).eq("day_of_week", dow).order("start_time");
+      const r = (rs || []).find((x) => EST_LANGUE.test(String(x.label || "")));
+      if (!r || time < String(r.start_time || "18:00").slice(0, 5)) continue;
+      const { data: fait } = await db.from("daily_logs").select("status,actual_hours").eq("user_id", p.id).eq("log_date", date).eq("routine_id", r.id);
+      if ((fait || []).some((x) => x.status !== "not_done" && x.actual_hours > 0)) continue;
+      const to = (await db.auth.admin.getUserById(p.id)).data.user?.email;
+      if (!to) { echecs++; continue; }
+      const { data: pris } = await db.from("profiles").update({ last_lang_reminder_date: date }).eq("id", p.id).or(`last_lang_reminder_date.is.null,last_lang_reminder_date.neq.${date}`).select("id");
+      if (!pris?.length) continue;
+      const l = LANGUES.find(([re]) => re.test(String(r.label)));
+      const titre = String(r.label || "Ta séance de langue");
+      const ok = await envoyer(to, `FAMAL : c'est l'heure de ta séance ${l ? "d'" + l[2].toLowerCase() : "de langue"}`, "C'est ton jour de langue",
+        [{ titre, detail: "Mots, écriture et écoute : 15 à 20 minutes suffisent." }], { texte: "Commencer ma séance", chemin: "/langue" + (l ? "?l=" + l[1] : "") });
+      if (ok) envoyes++;
+      else { echecs++; await db.from("profiles").update({ last_lang_reminder_date: p.last_lang_reminder_date }).eq("id", p.id); }
+    } catch { echecs++; }
+  }
+  return { envoyes, echecs };
+}
+
 async function passer() {
   const db = admin();
   if (!db) return json({ error: "Base indisponible" }, 503);
@@ -53,7 +85,8 @@ async function passer() {
       else { echecs++; await db.from("profiles").update({ last_reminder_sent_date: p.last_reminder_sent_date }).eq("id", p.id); } // on réessaiera au prochain passage
     } catch { echecs++; }
   }
-  return json({ envoyes, echecs });
+  const langue = await langues(db);
+  return json({ envoyes, echecs, langue });
 }
 export const GET = passer;
 export const POST = passer;
