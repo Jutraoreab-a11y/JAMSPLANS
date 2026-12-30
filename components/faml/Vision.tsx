@@ -17,7 +17,7 @@ function Jauge({ n }: { n: number }) {
   return (
     <svg className="vi-jauge" viewBox="0 0 120 120" role="img" aria-label={`Alignement : ${n} %`}>
       <circle cx="60" cy="60" r="52" /><circle cx="60" cy="60" r="52" className="on" strokeDasharray={c} strokeDashoffset={c * (1 - n / 100)} transform="rotate(-90 60 60)" />
-      <text x="60" y="60" textAnchor="middle" dominantBaseline="central">{n}<tspan> %</tspan></text>
+      <text x="60" y="71" textAnchor="middle">{n}<tspan> %</tspan></text>
     </svg>
   );
 }

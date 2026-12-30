@@ -606,6 +606,7 @@ a.fd-mail:hover,a.fd-journal:hover{border-color:color-mix(in srgb,var(--h) 48%,t
 .vi-sk{height:240px; border-radius:24px;}
 .vi-top{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start;}
 .vi-s-top{display:grid; grid-template-columns:128px minmax(0,1fr); gap:24px; align-items:center;}
+.vi-jauge{display:block; width:100%; height:auto; aspect-ratio:1;}
 .vi-jauge circle{fill:none; stroke:rgba(255,255,255,.1); stroke-width:11;}
 .vi-jauge .on{stroke:var(--h); stroke-linecap:round; transition:stroke-dashoffset .3s var(--f-ease);}
 .vi-jauge text{fill:var(--f-text); font:700 32px/1 var(--f-display); letter-spacing:-.02em;} .vi-jauge tspan{font-size:18px; fill:var(--f-muted);}
