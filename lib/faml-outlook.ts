@@ -12,12 +12,12 @@ const cle = () => {
   if (!s) throw new Error("clé serveur absente");
   return createHash("sha256").update("famal-outlook:" + s).digest();
 };
-export function chiffrer(a: Acces): string {
+export function chiffrer(a: unknown): string {
   const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", cle(), iv);
   const corps = Buffer.concat([c.update(JSON.stringify(a), "utf8"), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), corps]).toString("base64");
 }
-export function dechiffrer(t: string): Acces | null {
+export function dechiffrer<T = Acces>(t: string): T | null {
   try {
     const b = Buffer.from(t, "base64"), d = createDecipheriv("aes-256-gcm", cle(), b.subarray(0, 12));
     d.setAuthTag(b.subarray(12, 28));
@@ -89,16 +89,16 @@ export async function oublier(db: SupabaseClient, adresses: string[]) {
   for (const a of adresses) {
     const { data } = await db.from("faml_inbox").select("id").eq("address", a);
     for (const { id } of data || []) {
-      if (String(id).startsWith("ms-")) await db.from("faml_inbox").delete().eq("id", id);
+      if (/^(ms|gm)-/.test(String(id))) await db.from("faml_inbox").delete().eq("id", id);
       else await db.from("faml_inbox").update({ unread: null }).eq("id", id);
     }
   }
 }
 
-export async function releverSiBesoin(db: SupabaseClient, minutes = 5): Promise<void> {
+export async function releverSiBesoin(db: SupabaseClient, secondes = 30): Promise<void> {
   try {
     const { acces, etat } = await charger(db);
-    if (!acces || Date.now() - (etat.at || 0) < minutes * 60_000) return;
+    if (!acces || Date.now() - (etat.at || 0) < secondes * 1000) return;
     await relever(db, acces);
   } catch { console.error("[outlook] relevé impossible"); }
 }

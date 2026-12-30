@@ -5,6 +5,7 @@ import type { Report } from "../../lib/faml-report";
 import { phraseDuJour } from "../../lib/phrases";
 import Notifs from "./Notifs";
 import Outlook from "./Outlook";
+import Gmail from "./Gmail";
 import type { Notify } from "./Notifs";
 
 // Slide « Board » : notifications, priorités, rapport du matin, or et Brent, tâches par source, boîtes mail.
@@ -302,10 +303,11 @@ const mailLogo = (url: string) => (/outlook|office|live\.com|hotmail/.test(url) 
 
 function Mails({ inbox, notify, reload }: { inbox: Box[] | null; notify: Notify; reload: () => void }) {
   const known = (inbox || []).filter((b) => b.unread !== null);
+  const de = (n: string) => (inbox || []).filter((b) => mailLogo(b.url)?.name === n && b.address).map((b) => b.address);
   const total = known.reduce((s, b) => s + (b.unread || 0), 0);
   return (
     <section className="bd-mails">
-      <div className="fd-head"><h2>Boîtes mail</h2>{known.length > 0 && <span className="fd-sub">{total.toLocaleString("fr-FR")} non lus</span>}{inbox && <Outlook adresses={inbox.filter((b) => mailLogo(b.url)?.name === "Outlook" && b.address).map((b) => b.address)} notify={notify} onChange={reload} />}</div>
+      <div className="fd-head"><h2>Boîtes mail</h2>{known.length > 0 && <span className="fd-sub">{total.toLocaleString("fr-FR")} {total > 1 ? "non lus" : "non lu"}</span>}{inbox && <span className="bd-relier"><Gmail adresses={de("Gmail")} notify={notify} onChange={reload} /><Outlook adresses={de("Outlook")} notify={notify} onChange={reload} /></span>}</div>
       {inbox === null ? <div className="fd-mails">{[0, 1].map((i) => <div key={i} className="fd-mail sk" />)}</div>
         : inbox.length === 0 ? <p className="fd-empty">Aucune boîte reliée pour l'instant.</p>
         : (

@@ -25,11 +25,11 @@ export default function Dashboard({ user }: { user: User }) {
   const [active, setActive] = useState(0);
   const [inbox, setInbox] = useState<Box[] | null>(null);
   const loadInbox = useCallback(() => { api<{ inbox: Box[] }>("/api/faml/inbox").then((x) => setInbox((old) => (x.ok && x.data?.inbox) || old || [])); }, []);
-  // Compteurs de mails : relus toutes les 5 minutes et au retour sur l'onglet.
+  // Compteurs de mails : relus toutes les 20 secondes et au retour sur l'onglet.
   useEffect(() => {
     if (!owner) return;
     const vu = () => { if (!document.hidden) loadInbox(); };
-    const t = setInterval(vu, 5 * 60_000);
+    const t = setInterval(vu, 20_000);
     document.addEventListener("visibilitychange", vu);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", vu); };
   }, [owner, loadInbox]);
